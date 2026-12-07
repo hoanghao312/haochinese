@@ -1,0 +1,316 @@
+rules_version = "2";
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // All user data is strictly isolated under /users/{userId} and
+    // accessible only to the authenticated owner (request.auth.uid == userId).
+    //
+    // Collection: users/{userId} (legacy monolithic sync state + lessons/dict)
+    // Fields (all optional):
+    //   - savedWords: list (legacy, removed via deleteField() after chunk migration)
+    //   - folders: list
+    //   - lessonFolders: list
+    //   - historicalMissingWords: list
+    //   - customDict: map
+    //   - savedLessons: list
+    //   - totalWordChunks: int
+    //   - hasMigratedToChunks: bool
+    //
+    // Collection: users/{userId}/word_chunks/{chunkId} (chunked savedWords)
+    // Document ID: chunk_[0-9]+
+    // Fields:
+    //   - words: list (required, max 250 items)
+    //
+    // Collection: users/{userId}/words/{wordId} (legacy words & anki_sync_meta_v1)
+    // Fields: map (arbitrary legacy word fields or AnkiCloudSyncMeta)
+    //
+    // Collection: users/{userId}/vocabularies/{vocabId} (Anki-style Cloud Sync)
+    // Document ID: {vocabId} (must match data.id)
+    // Required Fields:
+    //   - id: string (1..200 chars, must equal vocabId)
+    //   - updatedAt: int | number (>= 0)
+    //   - isDeleted: bool
+    //   - text: string (0..1000 chars)
+    // Optional Fields:
+    //   - pinyin, translation, partOfSpeech, hskLevel, folderId, imageUrl
+    //   - example: map { chinese, pinyin, vietnamese }
+    //   - savedAt, folderUpdatedAt, lastModified, lastResetAt, lastPracticeScore
+    //   - isKnown, isSuspended: bool
+    //   - nextReviewDateZhVi, intervalZhVi, repetitionCountZhVi, easinessFactorZhVi
+    //   - nextReviewDateViZh, intervalViZh, repetitionCountViZh, easinessFactorViZh
+    //   - savedExercises: map { cloze?: list (<=50), ordering?: list (<=50) }
+    //
+    // Collection: users/{userId}/folders/{folderId} (Anki-style Cloud Sync)
+    // Document ID: {folderId} (must match data.id)
+    // Required Fields:
+    //   - id: string (1..200 chars, must equal folderId)
+    //   - updatedAt: int | number (>= 0)
+    //   - isDeleted: bool
+    //   - name: string (0..500 chars)
+    // Optional Fields:
+    //   - createdAt: int | number (>= 0)
+    //   - parentId: string (0..200 chars) | null
+    //
+    // Collection: users/{userId}/meta/{metaId} (Sync metadata)
+    // Document ID: syncInfo (or other bounded metadata keys)
+    // Fields for metaId == 'syncInfo':
+    //   - lastServerUpdatedAt: int | number (>= 0, required)
+    //   - schemaVersion: int (>= 1, required)
+    //   - updatedAt: int | number (>= 0, optional)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function isValidNonNegativeNumber(val) {
+      return (val is int || val is number) && val >= 0;
+    }
+
+    function isValidOptionalNumber(data, field) {
+      return !(field in data) || (data[field] is int || data[field] is number);
+    }
+
+    function isValidOptionalNonNegativeNumber(data, field) {
+      return !(field in data) || isValidNonNegativeNumber(data[field]);
+    }
+
+    function isValidOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        (data[field] is string &&
+         data[field].size() >= minLen &&
+         data[field].size() <= maxLen);
+    }
+
+    function isValidNullableString(data, field, maxLen) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidUserDoc(data) {
+      return hasOnlyAllowedFields(data, [
+          'savedWords',
+          'folders',
+          'lessonFolders',
+          'historicalMissingWords',
+          'customDict',
+          'savedLessons',
+          'totalWordChunks',
+          'hasMigratedToChunks'
+        ])
+        && (!('folders' in data) || data.folders is list)
+        && (!('lessonFolders' in data) || data.lessonFolders is list)
+        && (!('historicalMissingWords' in data) || data.historicalMissingWords is list)
+        && (!('savedLessons' in data) || data.savedLessons is list)
+        && (!('customDict' in data) || data.customDict is map)
+        && (!('totalWordChunks' in data) || data.totalWordChunks is int)
+        && (!('hasMigratedToChunks' in data) || data.hasMigratedToChunks is bool);
+    }
+
+    function isValidWordChunk(data, chunkId) {
+      return chunkId.matches('^chunk_[0-9]+$')
+        && hasOnlyAllowedFields(data, ['words'])
+        && 'words' in data
+        && data.words is list
+        && data.words.size() <= 250;
+    }
+
+    function isValidLegacyWord(data) {
+      return data is map && data.size() <= 50;
+    }
+
+    function isValidExampleSentence(ex) {
+      return ex is map
+        && hasOnlyAllowedFields(ex, ['chinese', 'pinyin', 'vietnamese'])
+        && isValidOptionalString(ex, 'chinese', 0, 2000)
+        && isValidOptionalString(ex, 'pinyin', 0, 2000)
+        && isValidOptionalString(ex, 'vietnamese', 0, 2000);
+    }
+
+    function isValidSavedExercises(se) {
+      return se is map
+        && hasOnlyAllowedFields(se, ['cloze', 'ordering'])
+        && (!('cloze' in se) || (se.cloze is list && se.cloze.size() <= 50))
+        && (!('ordering' in se) || (se.ordering is list && se.ordering.size() <= 50));
+    }
+
+    function isValidVocabulary(data, vocabId) {
+      return hasRequiredFields(data, ['id', 'updatedAt', 'isDeleted', 'text'])
+        && hasOnlyAllowedFields(data, [
+          'id',
+          'text',
+          'pinyin',
+          'translation',
+          'partOfSpeech',
+          'hskLevel',
+          'example',
+          'savedAt',
+          'isKnown',
+          'isSuspended',
+          'folderId',
+          'folderUpdatedAt',
+          'imageUrl',
+          'nextReviewDateZhVi',
+          'intervalZhVi',
+          'repetitionCountZhVi',
+          'easinessFactorZhVi',
+          'nextReviewDateViZh',
+          'intervalViZh',
+          'repetitionCountViZh',
+          'easinessFactorViZh',
+          'lastPracticeScore',
+          'lastModified',
+          'lastResetAt',
+          'savedExercises',
+          'updatedAt',
+          'isDeleted'
+        ])
+        && data.id is string
+        && data.id.size() >= 1
+        && data.id.size() <= 200
+        && data.id == vocabId
+        && isValidNonNegativeNumber(data.updatedAt)
+        && data.isDeleted is bool
+        && data.text is string
+        && data.text.size() <= 1000
+        && isValidOptionalString(data, 'pinyin', 0, 1000)
+        && isValidOptionalString(data, 'translation', 0, 5000)
+        && isValidNullableString(data, 'partOfSpeech', 200)
+        && isValidNullableString(data, 'hskLevel', 100)
+        && isValidNullableString(data, 'folderId', 200)
+        && isValidNullableString(data, 'imageUrl', 100000)
+        && isValidOptionalBool(data, 'isKnown')
+        && isValidOptionalBool(data, 'isSuspended')
+        && isValidOptionalNonNegativeNumber(data, 'savedAt')
+        && isValidOptionalNonNegativeNumber(data, 'folderUpdatedAt')
+        && isValidOptionalNumber(data, 'nextReviewDateZhVi')
+        && isValidOptionalNumber(data, 'intervalZhVi')
+        && isValidOptionalNumber(data, 'repetitionCountZhVi')
+        && isValidOptionalNumber(data, 'easinessFactorZhVi')
+        && isValidOptionalNumber(data, 'nextReviewDateViZh')
+        && isValidOptionalNumber(data, 'intervalViZh')
+        && isValidOptionalNumber(data, 'repetitionCountViZh')
+        && isValidOptionalNumber(data, 'easinessFactorViZh')
+        && (!('lastPracticeScore' in data) || data.lastPracticeScore == null || (data.lastPracticeScore is int || data.lastPracticeScore is number))
+        && isValidOptionalNonNegativeNumber(data, 'lastModified')
+        && isValidOptionalNonNegativeNumber(data, 'lastResetAt')
+        && (!('example' in data) || data.example == null || isValidExampleSentence(data.example))
+        && (!('savedExercises' in data) || data.savedExercises == null || isValidSavedExercises(data.savedExercises));
+    }
+
+    function isValidFolder(data, folderId) {
+      return hasRequiredFields(data, ['id', 'updatedAt', 'isDeleted', 'name'])
+        && hasOnlyAllowedFields(data, [
+          'id',
+          'name',
+          'createdAt',
+          'parentId',
+          'updatedAt',
+          'isDeleted'
+        ])
+        && data.id is string
+        && data.id.size() >= 1
+        && data.id.size() <= 200
+        && data.id == folderId
+        && isValidNonNegativeNumber(data.updatedAt)
+        && data.isDeleted is bool
+        && data.name is string
+        && data.name.size() <= 500
+        && isValidOptionalNonNegativeNumber(data, 'createdAt')
+        && isValidNullableString(data, 'parentId', 200);
+    }
+
+    function isValidSyncInfoMeta(data) {
+      return hasRequiredFields(data, ['lastServerUpdatedAt', 'schemaVersion'])
+        && hasOnlyAllowedFields(data, ['lastServerUpdatedAt', 'schemaVersion', 'updatedAt'])
+        && isValidNonNegativeNumber(data.lastServerUpdatedAt)
+        && data.schemaVersion is int
+        && data.schemaVersion >= 1
+        && isValidOptionalNonNegativeNumber(data, 'updatedAt');
+    }
+
+    function isValidMetaDoc(data, metaId) {
+      return metaId.size() >= 1
+        && metaId.size() <= 100
+        && (
+          metaId == 'syncInfo'
+            ? isValidSyncInfoMeta(data)
+            : (data is map && data.size() <= 50)
+        );
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidUserDoc(request.resource.data);
+
+      // Legacy chunked vocabulary storage
+      match /word_chunks/{chunkId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidWordChunk(request.resource.data, chunkId);
+      }
+
+      // Legacy individual words & anki_sync_meta_v1 document
+      match /words/{wordId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidLegacyWord(request.resource.data);
+      }
+
+      // New Anki-style offline-first Cloud Sync: vocabularies
+      match /vocabularies/{vocabId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidVocabulary(request.resource.data, vocabId);
+      }
+
+      // New Anki-style offline-first Cloud Sync: folders
+      match /folders/{folderId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidFolder(request.resource.data, folderId);
+      }
+
+      // New Anki-style offline-first Cloud Sync: metadata (e.g. meta/syncInfo)
+      match /meta/{metaId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidMetaDoc(request.resource.data, metaId);
+      }
+    }
+
+    // Default deny for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

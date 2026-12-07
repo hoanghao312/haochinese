@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: thao-mochi-reader
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PUPPETEER_SKIP_DOWNLOAD
+        value: "true"
+      - key: GEMINI_API_KEY
+        sync: false
