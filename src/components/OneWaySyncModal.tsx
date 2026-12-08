@@ -13,9 +13,12 @@ interface OneWaySyncModalProps {
   mode: OneWaySyncMode | null;
   localVocabCount: number;
   localFolderCount: number;
+  localLessonCount?: number;
   pendingCount: number;
   cloudVocabCount?: number | null;
   cloudFolderCount?: number | null;
+  cloudLessonCount?: number | null;
+  cloudCheckError?: string | null;
   isExecuting: boolean;
   progress: SyncProgressUpdate | null;
   onConfirm: (mode: OneWaySyncMode) => void;
@@ -27,9 +30,12 @@ export const OneWaySyncModal: React.FC<OneWaySyncModalProps> = ({
   mode,
   localVocabCount,
   localFolderCount,
+  localLessonCount = 0,
   pendingCount,
   cloudVocabCount,
   cloudFolderCount,
+  cloudLessonCount,
+  cloudCheckError,
   isExecuting,
   progress,
   onConfirm,
@@ -38,6 +44,12 @@ export const OneWaySyncModal: React.FC<OneWaySyncModalProps> = ({
   if (!isOpen || !mode) return null;
 
   const isUpload = mode === 'force_upload';
+  const isCloudLoaded = typeof cloudVocabCount === 'number';
+  const isCloudEmpty =
+    isCloudLoaded &&
+    cloudVocabCount === 0 &&
+    (cloudFolderCount ?? 0) === 0 &&
+    (cloudLessonCount ?? 0) === 0;
 
   return (
     <div
@@ -115,7 +127,7 @@ export const OneWaySyncModal: React.FC<OneWaySyncModalProps> = ({
               {localVocabCount} từ vựng
             </div>
             <div className="text-slate-500 mt-0.5">
-              {localFolderCount} thư mục
+              {localFolderCount} thư mục • {localLessonCount} bài học
               {pendingCount > 0 ? ` • ${pendingCount} chờ đẩy` : ''}
             </div>
           </div>
@@ -123,17 +135,33 @@ export const OneWaySyncModal: React.FC<OneWaySyncModalProps> = ({
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
             <div className="text-slate-500 font-semibold mb-1">Trên Cloud</div>
             <div className="font-bold text-slate-800 text-sm">
-              {typeof cloudVocabCount === 'number'
+              {isCloudLoaded
                 ? `${cloudVocabCount} từ vựng`
-                : 'Firestore User Data'}
+                : cloudCheckError
+                  ? 'Không đọc được'
+                  : 'Đang kiểm tra Cloud...'}
             </div>
             <div className="text-slate-500 mt-0.5">
-              {typeof cloudFolderCount === 'number'
-                ? `${cloudFolderCount} thư mục`
-                : 'Dữ liệu đồng bộ đa thiết bị'}
+              {isCloudLoaded
+                ? `${cloudFolderCount ?? 0} thư mục${typeof cloudLessonCount === 'number' ? ` • ${cloudLessonCount} bài học` : ''}`
+                : cloudCheckError
+                  ? 'Kiểm tra kết nối / đăng nhập'
+                  : 'Đang tải thống kê từ Firestore'}
             </div>
           </div>
         </div>
+
+        {cloudCheckError && (
+          <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-medium">
+            Lỗi kiểm tra Cloud: {cloudCheckError}
+          </div>
+        )}
+
+        {!isUpload && isCloudEmpty && !cloudCheckError && (
+          <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 leading-relaxed">
+            <strong>Cloud của tài khoản này hiện đang có 0 từ và 0 bài học.</strong> Nếu dữ liệu của bạn đang nằm trên máy/web cũ, hãy sang máy/tab cũ bấm <strong>Tải lên Cloud (1 chiều)</strong> hoặc dùng nút <strong>Xuất / Khôi phục file (.json)</strong> ở bên dưới.
+          </div>
+        )}
 
         {isExecuting && progress && (
           <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-800 font-semibold flex items-center gap-2">

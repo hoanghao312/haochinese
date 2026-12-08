@@ -146,7 +146,7 @@ function getJsonByteLength(value: unknown): number {
   }
 }
 
-function compactMainDataForFirestore(rawInput: Record<string, any>): Record<string, any> {
+export function compactMainDataForFirestore(rawInput: Record<string, any>): Record<string, any> {
   const rawMainData = { ...rawInput };
   delete rawMainData.savedWords;
   delete rawMainData.tombstones;
@@ -194,7 +194,7 @@ function compactMainDataForFirestore(rawInput: Record<string, any>): Record<stri
   return mainData;
 }
 
-function buildSafeWordChunks(rawWords: any[]): any[][] {
+export function buildSafeWordChunks(rawWords: any[]): any[][] {
   const words = stripUndefinedDeep(rawWords).filter((w) => w && typeof w === "object");
   const chunks: any[][] = [];
   let currentChunk: any[] = [];

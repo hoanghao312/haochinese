@@ -49,7 +49,8 @@ import {
   getLastSyncedAt,
   syncStateDiffToDexie,
 } from "./db/dexieDb";
-import { OneWaySyncMode, SyncProgressUpdate } from "./types/sync";
+import { OneWaySyncMode, SyncAppExtras, SyncProgressUpdate } from "./types/sync";
+import { computeWordChunkHash } from "./utils/sync";
 import {
   syncDataToFirestore,
   fetchDataFromFirestore,
@@ -275,13 +276,23 @@ export default function App() {
   const [oneWayCloudSummary, setOneWayCloudSummary] = useState<{
     vocabCount: number;
     folderCount: number;
+    lessonCount: number;
   } | null>(null);
+  const [oneWayCloudCheckError, setOneWayCloudCheckError] = useState<string | null>(null);
   const [isExecutingOneWaySync, setIsExecutingOneWaySync] = useState<boolean>(false);
 
   const dexieReadyRef = useRef<boolean>(false);
   const dexieSyncInFlightRef = useRef<boolean>(false);
   const prevDexieWordsRef = useRef<SavedWord[]>([]);
   const prevDexieFoldersRef = useRef<Folder[]>([]);
+  const prevExtrasSigRef = useRef<string | null>(null);
+  const hasPendingExtrasRef = useRef<boolean>((() => {
+    try {
+      return localStorage.getItem("thao_mochi_pending_extras_v1") === "true";
+    } catch {
+      return false;
+    }
+  })());
   const currentUserRef = useRef<User | null>(null);
   const [hasPreSyncSnapshot, setHasPreSyncSnapshot] = useState<boolean>(() => {
     try {
@@ -1014,9 +1025,36 @@ export default function App() {
     return descendants;
   };
 
+  const computeExtrasSignature = (
+    lessonsList: SavedLesson[],
+    dict: Record<string, Partial<Token>>,
+    missingList: Token[],
+    graves: SyncTombstones
+  ) =>
+    computeWordChunkHash([
+      {
+        savedLessons: (lessonsList || []).map(({ tokens: _t, ...rest }) => rest),
+        customDict: dict || {},
+        historicalMissingWords: missingList || [],
+        lessonGraves: graves?.lessons || {},
+      },
+    ]);
+
+  const setPendingExtrasDirty = (dirty: boolean) => {
+    hasPendingExtrasRef.current = dirty;
+    try {
+      if (dirty) {
+        localStorage.setItem("thao_mochi_pending_extras_v1", "true");
+      } else {
+        localStorage.removeItem("thao_mochi_pending_extras_v1");
+      }
+    } catch {}
+  };
+
   const applyDexieStateToReact = (
     vocabs: SavedWord[],
-    nextFolders: Folder[]
+    nextFolders: Folder[],
+    extras?: SyncAppExtras
   ) => {
     isApplyingRemoteRef.current = true;
     prevDexieWordsRef.current = vocabs;
@@ -1024,6 +1062,53 @@ export default function App() {
     setSavedWords(vocabs);
     setFolders(nextFolders);
     setSyncWordCount(vocabs.length);
+
+    if (extras) {
+      const sanitizedLessons = sanitizeSavedLessons(extras.savedLessons || []);
+      const nextDict = extras.customDict || {};
+      const nextMissing = extras.historicalMissingWords || [];
+      const nextGraves = extras.tombstones || createEmptyTombstones();
+
+      prevExtrasSigRef.current = computeExtrasSignature(
+        sanitizedLessons,
+        nextDict,
+        nextMissing,
+        nextGraves
+      );
+      setPendingExtrasDirty(false);
+
+      setSavedLessons(sanitizedLessons);
+      try {
+        localStorage.setItem("saved_chinese_lessons", JSON.stringify(sanitizedLessons));
+      } catch {}
+
+      setCustomDict(nextDict);
+      try {
+        localStorage.setItem("custom_chinese_dictionary", JSON.stringify(nextDict));
+      } catch {}
+
+      setHistoricalMissingWords(nextMissing);
+      try {
+        localStorage.setItem("historical_missing_words", JSON.stringify(nextMissing));
+      } catch {}
+
+      setSyncTombstones(nextGraves);
+      try {
+        localStorage.setItem(TOMBSTONE_STORAGE_KEY, JSON.stringify(nextGraves));
+      } catch {}
+
+      latestSyncDataRef.current = {
+        savedWords: vocabs,
+        folders: nextFolders,
+        historicalMissingWords: nextMissing,
+        customDict: nextDict,
+        savedLessons: sanitizedLessons,
+        tombstones: nextGraves,
+      };
+      setSyncLessonCount(sanitizedLessons.length);
+      setSyncLessonProgress(sanitizedLessons.length);
+    }
+
     setTimeout(() => {
       isApplyingRemoteRef.current = false;
     }, 60);
@@ -1032,9 +1117,16 @@ export default function App() {
   const refreshPendingSyncCount = async () => {
     try {
       const pending = await getPendingChangesCount();
-      setPendingSyncCount(pending.total);
+      setPendingSyncCount(pending.total + (hasPendingExtrasRef.current ? 1 : 0));
     } catch {}
   };
+
+  const buildLocalSyncExtras = (): SyncAppExtras => ({
+    savedLessons: latestSyncDataRef.current.savedLessons || [],
+    customDict: latestSyncDataRef.current.customDict || {},
+    historicalMissingWords: latestSyncDataRef.current.historicalMissingWords || [],
+    tombstones: latestSyncDataRef.current.tombstones || createEmptyTombstones(),
+  });
 
   const runDeltaSync = async (uid: string, options?: { silent?: boolean }) => {
     if (!uid || dexieSyncInFlightRef.current) return;
@@ -1058,7 +1150,10 @@ export default function App() {
     });
 
     try {
+      const localExtras = buildLocalSyncExtras();
       const result = await syncDelta(uid, {
+        localExtras,
+        hasPendingExtras: hasPendingExtrasRef.current,
         onProgress: (prog) => {
           setDexieProgress(prog);
           if (prog.phase === "pushing") setSyncStatus("pushing");
@@ -1077,27 +1172,46 @@ export default function App() {
       const cleanFolders: Folder[] = active.folders.map(
         ({ syncStatus: _s, isDeleted: _d, ...rest }) => rest as Folder
       );
-      applyDexieStateToReact(cleanWords, cleanFolders);
+      applyDexieStateToReact(cleanWords, cleanFolders, result.extras);
       await refreshPendingSyncCount();
       setDexieLastSyncedAt(result.lastSyncedAt);
       setLastSyncTime(new Date(result.lastSyncedAt));
       clearPendingFlashcardManualSync();
 
-      const totalMoved =
-        result.pushedVocabs +
-        result.pushedFolders +
-        result.pulledVocabs +
-        result.pulledFolders;
+      const pushedTotalCount =
+        result.pushedVocabs + result.pushedFolders + (result.pushedLessons ? 1 : 0);
+      const pulledTotalCount =
+        result.pulledVocabs + result.pulledFolders + (result.pulledLessons || 0);
+      const totalMoved = pushedTotalCount + pulledTotalCount;
 
       if (!options?.silent || totalMoved > 0) {
-        setSyncNotice(
-          totalMoved > 0
-            ? `Đồng bộ xong: đẩy ${result.pushedVocabs + result.pushedFolders} mục, tải ${result.pulledVocabs + result.pulledFolders} mục.`
-            : "Mọi dữ liệu trên máy đã đồng bộ mới nhất với Cloud."
-        );
+        const pullDescParts: string[] = [];
+        if (result.pulledVocabs > 0) pullDescParts.push(`${result.pulledVocabs} từ`);
+        if (result.pulledFolders > 0) pullDescParts.push(`${result.pulledFolders} thư mục`);
+        if ((result.pulledLessons || 0) > 0) pullDescParts.push(`${result.pulledLessons} bài học`);
+
+        const pushDescParts: string[] = [];
+        if (result.pushedVocabs > 0) pushDescParts.push(`${result.pushedVocabs} từ`);
+        if (result.pushedFolders > 0) pushDescParts.push(`${result.pushedFolders} thư mục`);
+        if ((result.pushedLessons || 0) > 0 && hasPendingExtrasRef.current === false && result.pushedLessons) {
+          pushDescParts.push(`${result.pushedLessons} bài học`);
+        }
+
+        if (totalMoved > 0) {
+          const msgs: string[] = [];
+          if (pushDescParts.length > 0) msgs.push(`đẩy ${pushDescParts.join(", ")}`);
+          if (pullDescParts.length > 0) msgs.push(`tải ${pullDescParts.join(", ")}`);
+          setSyncNotice(`Đồng bộ xong: ${msgs.join("; ")}.`);
+        } else {
+          setSyncNotice("Mọi dữ liệu trên máy đã đồng bộ mới nhất với Cloud.");
+        }
       }
 
-      completeSyncTracking(result.pushedVocabs + result.pushedFolders > 0 ? "success_push" : "success_pull");
+      completeSyncTracking(
+        result.pushedVocabs + result.pushedFolders > 0 || (result.pushedLessons || 0) > 0
+          ? "success_push"
+          : "success_pull"
+      );
       setTimeout(() => {
         setSyncStatus((prev) =>
           prev === "success_pull" || prev === "success_push" ? "idle" : prev
@@ -1210,6 +1324,28 @@ export default function App() {
         console.warn("IndexedDB write error:", err);
       });
   }, [savedWords, folders]);
+
+  useEffect(() => {
+    const nextSig = computeExtrasSignature(
+      savedLessons,
+      customDict,
+      historicalMissingWords,
+      syncTombstones
+    );
+    if (!dexieReadyRef.current || prevExtrasSigRef.current === null) {
+      prevExtrasSigRef.current = nextSig;
+      return;
+    }
+    if (isApplyingRemoteRef.current) {
+      prevExtrasSigRef.current = nextSig;
+      return;
+    }
+    if (nextSig !== prevExtrasSigRef.current) {
+      prevExtrasSigRef.current = nextSig;
+      setPendingExtrasDirty(true);
+      void refreshPendingSyncCount();
+    }
+  }, [savedLessons, customDict, historicalMissingWords, syncTombstones]);
 
   // Initialize and load saved words (LocalStorage preview + Dexie Offline Store hydration)
   useEffect(() => {
@@ -1765,15 +1901,19 @@ export default function App() {
       return;
     }
     setOneWayCloudSummary(null);
+    setOneWayCloudCheckError(null);
     setOneWaySyncMode(mode);
     void getCloudSnapshotSummary(currentUser.uid)
       .then((summary) => {
         setOneWayCloudSummary({
           vocabCount: summary.vocabCount,
           folderCount: summary.folderCount,
+          lessonCount: summary.lessonCount ?? 0,
         });
       })
-      .catch(() => {});
+      .catch((err: any) => {
+        setOneWayCloudCheckError(err?.message || "Không thể kết nối Cloud.");
+      });
   };
 
   const handleConfirmOneWaySync = async (mode: OneWaySyncMode) => {
@@ -1793,9 +1933,10 @@ export default function App() {
         }
       };
 
+      const localExtras = buildLocalSyncExtras();
       const result =
         mode === "force_upload"
-          ? await forceUpload(currentUser.uid, { onProgress: onProg })
+          ? await forceUpload(currentUser.uid, { onProgress: onProg, localExtras })
           : await forceDownload(currentUser.uid, { onProgress: onProg });
 
       const active = await loadActiveOfflineData();
@@ -1805,7 +1946,7 @@ export default function App() {
       const cleanFolders: Folder[] = active.folders.map(
         ({ syncStatus: _s, isDeleted: _d, ...rest }) => rest as Folder
       );
-      applyDexieStateToReact(cleanWords, cleanFolders);
+      applyDexieStateToReact(cleanWords, cleanFolders, result.extras);
       await refreshPendingSyncCount();
       setDexieLastSyncedAt(result.lastSyncedAt);
       setLastSyncTime(new Date(result.lastSyncedAt));
@@ -1813,8 +1954,12 @@ export default function App() {
 
       setSyncNotice(
         mode === "force_upload"
-          ? "Đã tải toàn bộ dữ liệu từ máy này ghi đè lên Cloud."
-          : "Đã xóa dữ liệu cục bộ cũ và tải toàn bộ dữ liệu từ Cloud về máy."
+          ? `Đã tải toàn bộ dữ liệu (${cleanWords.length} từ, ${localExtras.savedLessons.length} bài học) ghi đè lên Cloud.`
+          : cleanWords.length === 0 &&
+              cleanFolders.length === 0 &&
+              (result.extras?.savedLessons?.length || 0) === 0
+            ? "Cloud của tài khoản này hiện đang có 0 từ và 0 bài học."
+            : `Đã tải về máy ${cleanWords.length} từ, ${cleanFolders.length} thư mục và ${result.extras?.savedLessons?.length || 0} bài học.`
       );
       completeSyncTracking(mode === "force_upload" ? "success_push" : "success_pull");
       setOneWaySyncMode(null);
@@ -5164,9 +5309,12 @@ export default function App() {
         mode={oneWaySyncMode}
         localVocabCount={savedWords.length}
         localFolderCount={folders.length}
+        localLessonCount={savedLessons.length}
         pendingCount={pendingSyncCount}
         cloudVocabCount={oneWayCloudSummary?.vocabCount ?? null}
         cloudFolderCount={oneWayCloudSummary?.folderCount ?? null}
+        cloudLessonCount={oneWayCloudSummary?.lessonCount ?? null}
+        cloudCheckError={oneWayCloudCheckError}
         isExecuting={isExecutingOneWaySync}
         progress={dexieProgress}
         onConfirm={(mode) => {

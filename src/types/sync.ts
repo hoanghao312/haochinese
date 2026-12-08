@@ -1,4 +1,4 @@
-import { Folder, SavedWord } from '../types';
+import { Folder, SavedLesson, SavedWord, SyncTombstones, Token } from '../types';
 
 export type RecordSyncStatus = 'synced' | 'pending';
 
@@ -47,14 +47,25 @@ export interface SyncProgressUpdate {
   total: number;
 }
 
+export interface SyncAppExtras {
+  savedLessons: SavedLesson[];
+  customDict: Record<string, Partial<Token>>;
+  historicalMissingWords: Token[];
+  tombstones: SyncTombstones;
+}
+
 export interface DeltaSyncResult {
   pushedVocabs: number;
   pushedFolders: number;
   pulledVocabs: number;
   pulledFolders: number;
+  pushedLessons?: number;
+  pulledLessons?: number;
   lastSyncedAt: number;
   serverUpdatedAt: number;
   largeDivergenceDetected?: boolean;
+  extras?: SyncAppExtras;
+  sourceChannel?: string;
 }
 
 export type OneWaySyncMode = 'force_upload' | 'force_download';
@@ -62,5 +73,7 @@ export type OneWaySyncMode = 'force_upload' | 'force_download';
 export interface CloudSnapshotSummary {
   vocabCount: number;
   folderCount: number;
+  lessonCount?: number;
   lastServerUpdatedAt: number | null;
+  sourceChannel?: string;
 }
