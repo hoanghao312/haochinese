@@ -248,6 +248,64 @@ export function resolveSeekTargetInPlan(
   return { segmentIndex: 0, localOffsetSec: 0, clampedGlobalSec: 0 };
 }
 
+export function resolveTimeForCharIndex(
+  segments: SpeechPlanSegment[],
+  charIndex: number
+): number | null {
+  if (segments.length === 0) return null;
+
+  const normalizedCharIndex = Math.max(0, charIndex);
+  let matchedSegIdx = segments.findIndex(
+    (seg) => normalizedCharIndex >= seg.rawStartIndex && normalizedCharIndex < seg.rawEndIndex
+  );
+
+  if (matchedSegIdx === -1) {
+    for (let i = segments.length - 1; i >= 0; i--) {
+      if (normalizedCharIndex >= segments[i].rawStartIndex) {
+        matchedSegIdx = i;
+        break;
+      }
+    }
+  }
+  if (matchedSegIdx === -1) matchedSegIdx = 0;
+
+  const seg = segments[matchedSegIdx];
+  let optIdx = -1;
+  for (const [optimizedIndex, rawIndex] of seg.charMap.entries()) {
+    if (rawIndex >= normalizedCharIndex) {
+      optIdx = optimizedIndex;
+      break;
+    }
+  }
+  if (optIdx <= 0) optIdx = 0;
+
+  let localOffsetSec = 0;
+  const cachedOffset = getCachedCharStartSec(
+    seg.optimizedText,
+    optIdx,
+    READER_SPEECH_RATE,
+    seg.voiceURI
+  );
+  if (cachedOffset !== null) {
+    localOffsetSec = cachedOffset;
+  } else {
+    const segEst = Math.max(0.1, seg.estDurationSec);
+    const prefixEst = estimateTextDurationSec(
+      seg.optimizedText.slice(0, optIdx),
+      READER_SPEECH_RATE
+    );
+    const ratio = Math.min(0.98, Math.max(0, prefixEst / segEst));
+    localOffsetSec = ratio * getSegmentResolvedDuration(seg);
+  }
+
+  const segStartSec = getSegmentStartSec(segments, matchedSegIdx);
+  const clampedLocal = Math.min(
+    Math.max(0, localOffsetSec),
+    Math.max(0, getSegmentResolvedDuration(seg) - 0.05)
+  );
+  return segStartSec + clampedLocal;
+}
+
 export function formatAudioTime(secs: number): string {
   if (!Number.isFinite(secs) || secs < 0) return "00:00";
   const total = Math.floor(secs);

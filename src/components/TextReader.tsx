@@ -34,6 +34,7 @@ import {
   buildParagraphSpeechPlan,
   computeSentenceStartTimes,
   formatAudioTime,
+  resolveTimeForCharIndex,
 } from "../utils/readerSpeechTimeline";
 
 interface TextReaderProps {
@@ -48,6 +49,7 @@ interface TextReaderProps {
   onWordClick: (token: Token) => void;
   isLoading: boolean;
   speakingCharIndex?: number | null;
+  isParagraphPlaying?: boolean;
   speechPlanSegments?: SpeechPlanSegment[];
   onSeekToTime?: (targetSec: number, initialCharIndex?: number) => void;
   onInterruptParagraphSpeech?: () => void;
@@ -73,6 +75,7 @@ export default function TextReader({
   onWordClick,
   isLoading,
   speakingCharIndex,
+  isParagraphPlaying = false,
   speechPlanSegments,
   onSeekToTime,
   onInterruptParagraphSpeech,
@@ -2284,6 +2287,17 @@ export default function TextReader({
                   const selection = window.getSelection();
                   if (!selection || selection.toString().trim() === "") {
                     if (token.type === "word" || /[\u4e00-\u9fa5]/.test(token.text)) {
+                      if (isParagraphPlaying && onSeekToTime) {
+                        const wordCharIndex = tokenIndices[index] ?? 0;
+                        const targetTime = resolveTimeForCharIndex(
+                          resolvedSpeechPlan,
+                          wordCharIndex
+                        );
+                        if (targetTime !== null) {
+                          onSeekToTime(targetTime, wordCharIndex);
+                        }
+                        return;
+                      }
                       if (wordContextMenu?.token.text === token.text && wordContextMenu.mode === 'info') {
                         setWordContextMenu(null);
                         lineSpeechSessionRef.current++;
