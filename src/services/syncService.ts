@@ -961,12 +961,20 @@ function filterAndMergeExtras(
     tombstones: survivingGraves,
   };
 
-  const localIds = new Set(localLessons.map((l) => l.id));
-  const pulledLessonsCount = mergedLessons.filter((l) => !localIds.has(l.id)).length;
+  const localById = new Map(localLessons.filter((l) => l?.id).map((l) => [l.id, l]));
+  const pulledLessonsCount = mergedLessons.filter((l) => {
+    const localLesson = localById.get(l.id);
+    return !localLesson || getLessonActivityTimestamp(l) > getLessonActivityTimestamp(localLesson);
+  }).length;
+
+  const toSigLessons = (lessons: SavedLesson[]) =>
+    lessons
+      .map(({ tokens: _t, ...rest }) => rest)
+      .sort((a, b) => String(a.id).localeCompare(String(b.id)));
 
   const cloudSig = computeWordChunkHash([
     {
-      savedLessons: cloudLessons.map(({ tokens: _t, ...rest }) => rest),
+      savedLessons: toSigLessons(cloudLessons),
       customDict: root.customDict || {},
       historicalMissingWords: root.historicalMissingWords || [],
       lessonGraves: root.graves.lessons || {},
@@ -974,7 +982,7 @@ function filterAndMergeExtras(
   ]);
   const mergedSig = computeWordChunkHash([
     {
-      savedLessons: mergedLessons.map(({ tokens: _t, ...rest }) => rest),
+      savedLessons: toSigLessons(mergedLessons),
       customDict: mergedCustomDict,
       historicalMissingWords: mergedMissingWords,
       lessonGraves: survivingGraves.lessons || {},

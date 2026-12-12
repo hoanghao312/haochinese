@@ -436,6 +436,30 @@ export const computeTombstonesHash = (tombstones?: SyncTombstones): string => {
 };
 
 /**
+ * Signature of the app-level extras synced through users/{uid} (lessons, custom dictionary, missing words, lesson tombstones).
+ * Cached lesson tokens are excluded because they are never uploaded.
+ */
+export const computeSyncExtrasSignature = (extras: {
+  savedLessons: SavedLesson[];
+  customDict: Record<string, Partial<Token>>;
+  historicalMissingWords: Token[];
+  tombstones?: SyncTombstones;
+}): string => {
+  const lessons = (Array.isArray(extras.savedLessons) ? extras.savedLessons : [])
+    .filter((l) => l?.id)
+    .map(({ tokens: _t, ...rest }) => rest)
+    .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  return computeWordChunkHash([
+    {
+      savedLessons: lessons,
+      customDict: extras.customDict || {},
+      historicalMissingWords: extras.historicalMissingWords || [],
+      lessonGraves: extras.tombstones?.lessons || {},
+    },
+  ]);
+};
+
+/**
  * Computes a deterministic checksum for the synced dataset (ignoring cached lesson tokens and starter-only noise).
  */
 export const computeSyncDataHash = (
@@ -1154,6 +1178,14 @@ export const mergeLessons = (local: any[], cloud: any[], deletedLessonIds: strin
       const cloudModified = existing.updatedAt || existing.savedAt || 0;
       if (localModified >= cloudModified) {
         map.set(l.id, l);
+      } else if (
+        Array.isArray(l.tokens) &&
+        l.tokens.length > 0 &&
+        !(Array.isArray(existing.tokens) && existing.tokens.length > 0) &&
+        l.text === existing.text
+      ) {
+        // Cloud copies never carry cached tokens; keep the local analysis when the text is unchanged
+        map.set(l.id, { ...existing, tokens: l.tokens });
       }
     }
   });

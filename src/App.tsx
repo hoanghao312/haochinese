@@ -50,7 +50,7 @@ import {
   getLastSyncedAt,
   syncStateDiffToDexie,
 } from "./db/dexieDb";
-import { OneWaySyncMode, SyncProgressUpdate } from "./types/sync";
+import { OneWaySyncMode, SyncAppExtras, SyncProgressUpdate } from "./types/sync";
 import {
   syncDataToFirestore,
   fetchDataFromFirestore,
@@ -65,6 +65,7 @@ import {
   mergeMissingWords,
   mergeCustomDict,
   mergeLessons,
+  getLessonActivityTimestamp,
   isUntouchedSampleWord,
   createEmptyTombstones,
   normalizeSyncTombstones,
@@ -72,6 +73,7 @@ import {
   applyTombstonesToDataset,
   computeSyncDataHash,
   computeTombstonesHash,
+  computeSyncExtrasSignature,
   mergeSyncDatasets,
   detectSyncConflict,
   migrateKnownWordsToSuspended,
@@ -281,6 +283,9 @@ export default function App() {
 
   const dexieReadyRef = useRef<boolean>(false);
   const dexieSyncInFlightRef = useRef<boolean>(false);
+  const syncRequestedWhileBusyRef = useRef<boolean>(false);
+  const lastSyncedExtrasSigRef = useRef<string | null>(null);
+  const lastForegroundSyncAtRef = useRef<number>(0);
   const prevDexieWordsRef = useRef<SavedWord[]>([]);
   const prevDexieFoldersRef = useRef<Folder[]>([]);
   const currentUserRef = useRef<User | null>(null);
@@ -1030,6 +1035,91 @@ export default function App() {
     }, 60);
   };
 
+  const buildSyncExtras = (): SyncAppExtras => {
+    const data = latestSyncDataRef.current;
+    return {
+      savedLessons: data.savedLessons,
+      customDict: data.customDict,
+      historicalMissingWords: data.historicalMissingWords,
+      tombstones: data.tombstones || createEmptyTombstones(),
+    };
+  };
+
+  // Writes the lessons/dictionary/tombstones returned by a sync back into React state + localStorage.
+  // `snapshot` is what was handed to the sync; anything edited while it was running is merged, not overwritten.
+  const applySyncExtrasToApp = (
+    extras: SyncAppExtras,
+    snapshot: SyncAppExtras,
+    options?: { replaceTombstones?: boolean }
+  ) => {
+    const current = buildSyncExtras();
+    const editedDuringSync =
+      computeSyncExtrasSignature(current) !== computeSyncExtrasSignature(snapshot);
+    const currentLessonsById = new Map(current.savedLessons.map((l) => [l.id, l]));
+
+    const nextTombstones = options?.replaceTombstones
+      ? extras.tombstones
+      : mergeTombstones(current.tombstones, extras.tombstones);
+    let nextLessons: SavedLesson[];
+    let nextDict = extras.customDict;
+    let nextMissing = extras.historicalMissingWords;
+
+    if (editedDuringSync) {
+      nextLessons = (mergeLessons(current.savedLessons, extras.savedLessons, []) as SavedLesson[]).filter((l) => {
+        const delTs = nextTombstones.lessons[l.id] || 0;
+        return !(delTs > 0 && delTs >= getLessonActivityTimestamp(l));
+      });
+      nextDict = mergeCustomDict(extras.customDict, current.customDict);
+      nextMissing = mergeMissingWords(current.historicalMissingWords, extras.historicalMissingWords);
+    } else {
+      nextLessons = extras.savedLessons.map((l) => {
+        const local = currentLessonsById.get(l.id);
+        return !l.tokens?.length && local?.tokens?.length && local.text === l.text
+          ? { ...l, tokens: local.tokens }
+          : l;
+      });
+    }
+    nextLessons = sanitizeSavedLessons(nextLessons);
+
+    const nextExtras: SyncAppExtras = {
+      savedLessons: nextLessons,
+      customDict: nextDict,
+      historicalMissingWords: nextMissing,
+      tombstones: nextTombstones,
+    };
+    const extrasChanged =
+      computeSyncExtrasSignature(nextExtras) !== computeSyncExtrasSignature(current);
+    const gravesChanged =
+      computeTombstonesHash(nextTombstones) !== computeTombstonesHash(current.tombstones);
+
+    lastSyncedExtrasSigRef.current = computeSyncExtrasSignature(extras);
+    if (!extrasChanged && !gravesChanged) return;
+
+    isApplyingRemoteRef.current = true;
+    latestSyncDataRef.current = { ...latestSyncDataRef.current, ...nextExtras };
+    if (extrasChanged) {
+      setSavedLessons(nextLessons);
+      setCustomDict(nextDict);
+      setHistoricalMissingWords(nextMissing);
+      try {
+        localStorage.setItem("saved_chinese_lessons", JSON.stringify(nextLessons));
+        localStorage.setItem("custom_chinese_dictionary", JSON.stringify(nextDict));
+        localStorage.setItem("historical_missing_words", JSON.stringify(nextMissing));
+      } catch (err) {
+        console.warn("Không thể lưu bài học vào localStorage:", err);
+      }
+    }
+    if (gravesChanged) {
+      setSyncTombstones(nextTombstones);
+      try {
+        localStorage.setItem(TOMBSTONE_STORAGE_KEY, JSON.stringify(nextTombstones));
+      } catch {}
+    }
+    setTimeout(() => {
+      isApplyingRemoteRef.current = false;
+    }, 60);
+  };
+
   const refreshPendingSyncCount = async () => {
     try {
       const pending = await getPendingChangesCount();
@@ -1038,7 +1128,11 @@ export default function App() {
   };
 
   const runDeltaSync = async (uid: string, options?: { silent?: boolean }) => {
-    if (!uid || dexieSyncInFlightRef.current) return;
+    if (!uid) return;
+    if (dexieSyncInFlightRef.current) {
+      syncRequestedWhileBusyRef.current = true;
+      return;
+    }
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       if (!options?.silent) {
         setSyncError("Thiết bị đang mất mạng (offline). Thay đổi vẫn được lưu an toàn trong IndexedDB.");
@@ -1047,6 +1141,8 @@ export default function App() {
     }
 
     dexieSyncInFlightRef.current = true;
+    syncRequestedWhileBusyRef.current = false;
+    let syncSucceeded = false;
     setSyncError(null);
     if (!options?.silent) setSyncNotice(null);
 
@@ -1059,7 +1155,12 @@ export default function App() {
     });
 
     try {
+      const extrasSnapshot = buildSyncExtras();
       const result = await syncDelta(uid, {
+        localExtras: extrasSnapshot,
+        hasPendingExtras:
+          lastSyncedExtrasSigRef.current !== null &&
+          lastSyncedExtrasSigRef.current !== computeSyncExtrasSignature(extrasSnapshot),
         onProgress: (prog) => {
           setDexieProgress(prog);
           if (prog.phase === "pushing") setSyncStatus("pushing");
@@ -1079,26 +1180,32 @@ export default function App() {
         ({ syncStatus: _s, isDeleted: _d, ...rest }) => rest as Folder
       );
       applyDexieStateToReact(cleanWords, cleanFolders);
+      if (result.extras) applySyncExtrasToApp(result.extras, extrasSnapshot);
+      syncSucceeded = true;
       await refreshPendingSyncCount();
       setDexieLastSyncedAt(result.lastSyncedAt);
       setLastSyncTime(new Date(result.lastSyncedAt));
       clearPendingFlashcardManualSync();
 
+      const pulledLessons = result.pulledLessons || 0;
       const totalMoved =
         result.pushedVocabs +
         result.pushedFolders +
         result.pulledVocabs +
-        result.pulledFolders;
+        result.pulledFolders +
+        pulledLessons;
 
       if (!options?.silent || totalMoved > 0) {
         setSyncNotice(
           totalMoved > 0
-            ? `Đồng bộ xong: đẩy ${result.pushedVocabs + result.pushedFolders} mục, tải ${result.pulledVocabs + result.pulledFolders} mục.`
+            ? `Đồng bộ xong: đẩy ${result.pushedVocabs + result.pushedFolders} mục, tải ${result.pulledVocabs + result.pulledFolders} mục, ${pulledLessons} bài học mới từ Cloud.`
             : "Mọi dữ liệu trên máy đã đồng bộ mới nhất với Cloud."
         );
       }
 
-      completeSyncTracking(result.pushedVocabs + result.pushedFolders > 0 ? "success_push" : "success_pull");
+      completeSyncTracking(
+        result.pushedVocabs + result.pushedFolders + (result.pushedLessons || 0) > 0 ? "success_push" : "success_pull"
+      );
       setTimeout(() => {
         setSyncStatus((prev) =>
           prev === "success_pull" || prev === "success_push" ? "idle" : prev
@@ -1121,8 +1228,51 @@ export default function App() {
       }
     } finally {
       dexieSyncInFlightRef.current = false;
+      // Re-run once if edits arrived while this sync was in flight
+      const hasUnsyncedExtras =
+        lastSyncedExtrasSigRef.current !== null &&
+        lastSyncedExtrasSigRef.current !== computeSyncExtrasSignature(buildSyncExtras());
+      if (syncSucceeded && (syncRequestedWhileBusyRef.current || hasUnsyncedExtras)) {
+        syncRequestedWhileBusyRef.current = false;
+        setTimeout(() => {
+          if (currentUserRef.current?.uid === uid) void runDeltaSync(uid, { silent: true });
+        }, 1500);
+      }
     }
   };
+
+  // Debounced background sync whenever lessons / dictionary / lesson deletions change locally
+  useEffect(() => {
+    const uid = currentUser?.uid;
+    if (!uid || !dexieReadyRef.current || lastSyncedExtrasSigRef.current === null) return;
+    if (isApplyingRemoteRef.current) return;
+    const sig = computeSyncExtrasSignature({
+      savedLessons,
+      customDict,
+      historicalMissingWords,
+      tombstones: syncTombstones,
+    });
+    if (sig === lastSyncedExtrasSigRef.current) return;
+    const timer = setTimeout(() => {
+      void runDeltaSync(uid, { silent: true });
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [savedLessons, customDict, historicalMissingWords, syncTombstones, currentUser]);
+
+  // Pull changes made on other devices when the app returns to the foreground
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState !== "visible") return;
+      const user = currentUserRef.current;
+      if (!user || !dexieReadyRef.current) return;
+      const now = Date.now();
+      if (now - lastForegroundSyncAtRef.current < 90_000) return;
+      lastForegroundSyncAtRef.current = now;
+      void runDeltaSync(user.uid, { silent: true });
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, []);
 
   useEffect(() => {
     const handleOnline = () => {
@@ -1794,9 +1944,10 @@ export default function App() {
         }
       };
 
+      const extrasSnapshot = buildSyncExtras();
       const result =
         mode === "force_upload"
-          ? await forceUpload(currentUser.uid, { onProgress: onProg })
+          ? await forceUpload(currentUser.uid, { onProgress: onProg, localExtras: extrasSnapshot })
           : await forceDownload(currentUser.uid, { onProgress: onProg });
 
       const active = await loadActiveOfflineData();
@@ -1807,6 +1958,13 @@ export default function App() {
         ({ syncStatus: _s, isDeleted: _d, ...rest }) => rest as Folder
       );
       applyDexieStateToReact(cleanWords, cleanFolders);
+      if (result.extras) {
+        applySyncExtrasToApp(
+          result.extras,
+          mode === "force_download" ? buildSyncExtras() : extrasSnapshot,
+          { replaceTombstones: mode === "force_download" }
+        );
+      }
       await refreshPendingSyncCount();
       setDexieLastSyncedAt(result.lastSyncedAt);
       setLastSyncTime(new Date(result.lastSyncedAt));
