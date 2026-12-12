@@ -2288,7 +2288,9 @@ export default function TextReader({
                   if (!selection || selection.toString().trim() === "") {
                     if (token.type === "word" || /[\u4e00-\u9fa5]/.test(token.text)) {
                       if (isParagraphPlaying && onSeekToTime) {
-                        const wordCharIndex = tokenIndices[index] ?? 0;
+                        const clickedCharEl = (e.target as HTMLElement).closest?.("[data-char-offset]");
+                        const charOffset = Number(clickedCharEl?.getAttribute("data-char-offset") ?? 0) || 0;
+                        const wordCharIndex = (tokenIndices[index] ?? 0) + charOffset;
                         const targetTime = resolveTimeForCharIndex(
                           resolvedSpeechPlan,
                           wordCharIndex
@@ -2363,7 +2365,11 @@ export default function TextReader({
                         const isParagraphSpoken = index === highlightedTokenIndex;
                         const selectedGreenClass = "text-[#16b84a] dark:text-green-400";
                         return (
-                          <div key={charIdx} className="flex flex-col items-center justify-end">
+                          <div
+                            key={charIdx}
+                            data-char-offset={chars.slice(0, charIdx).join("").length}
+                            className="flex flex-col items-center justify-end"
+                          >
                             {/* Pinyin ở trên đầu */}
                             <span
                               className={`select-none ${pinyinSizeClass} flex items-center justify-center font-sans tracking-tight ${isKaraokeHighlighted ? 'transition-none' : 'transition-opacity duration-200'} ${isSpeakerTag ? "px-0" : "px-0.5"} ${
