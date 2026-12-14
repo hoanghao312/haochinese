@@ -36,7 +36,7 @@ import { OneWaySyncModal } from "./components/OneWaySyncModal";
 import { MessageSquare } from "lucide-react";
 import { calculateSM2 } from "./utils/sm2";
 import { getHskLevel } from "./utils/hskLookup";
-import { initAuth, googleSignIn, logout } from "./utils/auth";
+import { initAuth, googleSignIn, logout, processRedirectSignIn, getRememberLogin, setRememberLogin } from "./utils/auth";
 import {
   syncDelta,
   forceUpload,
@@ -82,7 +82,7 @@ import {
 import { isValidPinyin, isValidTranslation, mergeTokenWithDictionaries, resolveSyncedWordData } from "./utils/wordDataSync";
 import { prewarmSentenceTranslationsForTokens } from "./utils/sentenceTranslation";
 import { User } from "firebase/auth";
-import { Cloud, CloudOff, LogOut, RefreshCw
+import { Cloud, CloudOff, LogOut, RefreshCw, ArrowLeftRight
 } from "lucide-react";
 import { 
   Sparkles, 
@@ -125,6 +125,7 @@ import {
   GitMerge,
   Radio,
   History as HistoryIcon
+  , Snail
 } from "lucide-react";
 import * as XLSX from "xlsx";
 
@@ -225,8 +226,11 @@ export default function App() {
   const [paragraphSpeaking, setParagraphSpeaking] = useState<boolean>(false);
   const [paragraphPaused, setParagraphPaused] = useState<boolean>(false);
   const [isLoopingParagraph, setIsLoopingParagraphState] = useState<boolean>(false);
+  const [isSlowReading, setIsSlowReading] = useState<boolean>(false);
+  const slowReadingRef = useRef(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
+  const [rememberLogin, setRememberLoginState] = useState<boolean>(() => getRememberLogin());
   const [authError, setAuthError] = useState<string | null>(null);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'pushing' | 'pulling' | 'success_push' | 'success_pull' | 'conflict'>('idle');
   const [syncWordCount, setSyncWordCount] = useState<number>(0);
@@ -330,10 +334,26 @@ export default function App() {
     setSyncStatus(activeConflict ? 'conflict' : 'idle');
   };
 
+  const handleSwitchAccount = async () => {
+    if (isSigningIn) return;
+    setAuthError(null);
+    setIsSigningIn(true);
+    setRememberLogin(rememberLogin);
+    try {
+      await logout();
+      await googleSignIn();
+    } catch (error: any) {
+      setAuthError(`Đổi tài khoản thất bại${error?.code ? ` (${error.code})` : ''}: ${error?.message || 'Vui lòng thử lại.'}`);
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
+
   const handleGoogleSignIn = async () => {
     if (isSigningIn) return;
     setAuthError(null);
     setIsSigningIn(true);
+    setRememberLogin(rememberLogin);
     try {
       await googleSignIn();
     } catch (error: any) {
@@ -1294,6 +1314,13 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    void processRedirectSignIn().catch((error) => {
+      const code = error?.code || '';
+      if (code !== 'auth/popup-closed-by-user') {
+        setAuthError(`Đăng nhập chuyển hướng thất bại${code ? ` (${code})` : ''}: ${error?.message || 'Vui lòng thử lại.'}`);
+      }
+    });
+
     const unsubscribe = initAuth(
       async (user) => {
         currentUserRef.current = user;
@@ -2723,6 +2750,7 @@ export default function App() {
     startGlobalSec: number = 0,
     initialCharIndexOverride?: number
   ) => {
+    const playbackRate = slowReadingRef.current ? 0.65 : READER_SPEECH_RATE;
     const activeReadTokens = (mainTab === 'lessons' && viewingLessonId) ? lessonTokens : tokens;
     if (activeReadTokens.length === 0) return;
 
@@ -2780,7 +2808,7 @@ export default function App() {
 
         let hasReceivedBoundary = false;
         let fallbackIndex = 0;
-        const fallbackMs = 240 / READER_SPEECH_RATE;
+        const fallbackMs = 240 / playbackRate;
         let fallbackTimer: any = null;
 
         const segStartGlobal = getSegmentStartSec(plan.segments, i);
@@ -2798,7 +2826,7 @@ export default function App() {
 
         await speakMandarin(
           seg.optimizedText,
-          READER_SPEECH_RATE,
+          playbackRate,
           (charIndex) => {
             if (paragraphSpeakingSessionRef.current !== sessionId) return;
             hasReceivedBoundary = true;
@@ -2911,7 +2939,27 @@ export default function App() {
       return;
     }
 
-    await startParagraphPlayback(audioElapsedSec > 0 ? audioElapsedSec : 0);
+    await startParagraphPlayback(
+      audioElapsedSec > 0 ? audioElapsedSec : 0,
+      speakingCharIndex !== null ? speakingCharIndex : undefined
+    );
+  };
+
+  const handleSetPlaybackPosition = (targetGlobalSec: number, charIndex: number) => {
+    const planSegments = activeSpeechPlanRef.current;
+    if (planSegments.length === 0) return;
+    const seekInfo = resolveSeekTargetInPlan(planSegments, targetGlobalSec);
+    if (!seekInfo) return;
+
+    // Dừng hẳn phát hiện tại nhưng giữ lại vị trí để nút Phát bắt đầu từ đúng từ đã bấm
+    paragraphSpeakingSessionRef.current++;
+    activeSegmentIdxRef.current = -1;
+    cancelSpeech();
+    setParagraphSpeaking(false);
+    setParagraphPaused(false);
+    setScrubTimeSec(null);
+    setSpeakingCharIndex(charIndex);
+    setAudioElapsedSec(seekInfo.clampedGlobalSec);
   };
 
   const handleSeekParagraph = async (targetGlobalSec: number, initialCharIndex?: number) => {
@@ -2937,6 +2985,20 @@ export default function App() {
     }
 
     await startParagraphPlayback(seekInfo.clampedGlobalSec, initialCharIndex);
+  };
+
+  const handleToggleSlowReading = () => {
+    if (paragraphSpeaking && !paragraphPaused) return;
+    if (paragraphSpeaking && paragraphPaused) {
+      paragraphSpeakingSessionRef.current++;
+      activeSegmentIdxRef.current = -1;
+      cancelSpeech();
+      setParagraphSpeaking(false);
+      setParagraphPaused(false);
+    }
+    const next = !slowReadingRef.current;
+    slowReadingRef.current = next;
+    setIsSlowReading(next);
   };
 
   const handleStepSentence = async (direction: -1 | 1) => {
@@ -2965,6 +3027,7 @@ export default function App() {
   ) => (
     <div className="flex items-center gap-1 sm:gap-1.5 flex-nowrap shrink-0">
       {/* Voice Selection */}
+      {!/(?:^|\n)\s*(?:男|女)\s*[:：]/m.test(activeReaderPlainText) && (
       <select
         value={selectedVoice?.toLowerCase().includes("yunxi") ? "zh-CN-YunxiNeural" : "zh-CN-XiaoxiaoNeural"}
         onChange={(e) => {
@@ -2981,6 +3044,7 @@ export default function App() {
         <option value="zh-CN-XiaoxiaoNeural">Nữ (Xiaoxiao)</option>
         <option value="zh-CN-YunxiNeural">Nam (Yunxi)</option>
       </select>
+      )}
 
       {extraControl}
     </div>
@@ -3114,7 +3178,20 @@ export default function App() {
 
         {/* Hàng nút điều khiển đặt giữa bên dưới thanh thời gian: [Lùi] [Nghe / Dừng phát] [Tiến] [Lặp lại] */}
         <div className="flex items-center justify-center gap-4 sm:gap-6">
-          <span className="w-8 h-8 shrink-0" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={handleToggleSlowReading}
+            disabled={disabled || activeReaderTokens.length === 0 || (paragraphSpeaking && !paragraphPaused)}
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+              isSlowReading
+                ? "bg-indigo-100 text-indigo-700 ring-1 ring-indigo-300"
+                : "text-slate-600 hover:text-indigo-600 hover:bg-indigo-50/80"
+            }`}
+            title={isSlowReading ? "Đọc chậm 0.65x đang bật (nhấn để tắt)" : "Bật đọc chậm 0.65x"}
+            aria-label={isSlowReading ? "Tắt chế độ đọc chậm" : "Bật chế độ đọc chậm"}
+          >
+            <Snail className="w-4 h-4" />
+          </button>
           <button
             type="button"
             onClick={() => { void handleStepSentence(-1); }}
@@ -3757,25 +3834,23 @@ export default function App() {
             }}
             onSignInClick={() => setMainTab('account')}
           />
-          <button
-            type="button"
-            onClick={() => setMainTab('account')}
-            className={`flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-              mainTab === 'account'
-                ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                : 'bg-slate-100/80 hover:bg-slate-200/70 text-slate-700 border-slate-200/80'
-            }`}
-            title="Tài khoản & Đồng bộ Cloud kiểu Anki"
-          >
-            {currentUser?.photoURL ? (
-              <img src={currentUser.photoURL} alt="Avatar" referrerPolicy="no-referrer" className="w-5 h-5 rounded-full object-cover" />
-            ) : (
-              <UserIcon className="w-4 h-4 text-slate-600" />
-            )}
-            <span className="hidden sm:inline truncate max-w-[110px]">
-              {currentUser?.displayName ? currentUser.displayName.split(' ')[0] : 'Tài khoản'}
-            </span>
-          </button>
+          {mainTab === 'account' && (
+            <button
+              type="button"
+              onClick={() => setMainTab('account')}
+              className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border border-indigo-200 bg-indigo-50 text-indigo-700 transition-all cursor-pointer whitespace-nowrap shrink-0"
+              title="Tài khoản & Đồng bộ Cloud kiểu Anki"
+            >
+              {currentUser?.photoURL ? (
+                <img src={currentUser.photoURL} alt="Avatar" referrerPolicy="no-referrer" className="w-5 h-5 rounded-full object-cover" />
+              ) : (
+                <UserIcon className="w-4 h-4 text-slate-600" />
+              )}
+              <span className="hidden sm:inline truncate max-w-[110px]">
+                {currentUser?.displayName ? currentUser.displayName.split(' ')[0] : 'Tài khoản'}
+              </span>
+            </button>
+          )}
         </div>
       </header>
 
@@ -4049,7 +4124,7 @@ export default function App() {
           <div className={`bg-white border-slate-200/80 text-slate-800 shadow-xs border p-3 sm:p-4 md:p-5 relative flex flex-col gap-2.5 rounded-3xl transition-colors duration-200 ${isCurrentlyInReaderLayout ? 'flex-1 min-h-0 overflow-hidden' : ''}`} id="reading-desk">
 
             {/* Control banner: Single unified toolbar row (1 row on desktop & mobile) */}
-            <div className="shrink-0 flex items-center justify-between flex-nowrap gap-1 sm:gap-2 border-b border-slate-100 pb-2 sm:pb-2.5 w-full overflow-x-auto no-scrollbar">
+            <div className="shrink-0 flex items-center justify-center flex-nowrap gap-1 sm:gap-2 border-b border-slate-100 pb-2 sm:pb-2.5 w-full overflow-x-auto no-scrollbar">
               {renderAudioTransportControls(isInlineEditing, tokens.length > 0)}
 
               <div className="flex items-center gap-1 sm:gap-1.5 flex-nowrap shrink-0">
@@ -4143,6 +4218,7 @@ export default function App() {
                   isParagraphPlaying={paragraphSpeaking && !paragraphPaused}
                   speechPlanSegments={activeSpeechPlan}
                   onSeekToTime={handleSeekParagraph}
+                  onSetPlaybackPosition={handleSetPlaybackPosition}
                   onInterruptParagraphSpeech={stopParagraphSpeech}
                   savedWords={savedWords}
                   customDict={customDict}
@@ -4324,7 +4400,7 @@ export default function App() {
 
               <div className="bg-white border-slate-200/80 text-slate-800 shadow-xs border p-3 sm:p-4 md:p-5 relative flex flex-col flex-1 min-h-0 overflow-hidden gap-2.5 rounded-3xl transition-colors duration-200" id="lesson-reading-desk">
                 {/* Control banner: Single unified toolbar row (1 row on desktop & mobile) */}
-                <div className="shrink-0 flex items-center justify-between flex-nowrap gap-1 sm:gap-2 border-b border-slate-100 pb-2 sm:pb-2.5 w-full overflow-x-auto no-scrollbar">
+                <div className="shrink-0 flex items-center justify-center flex-nowrap gap-1 sm:gap-2 border-b border-slate-100 pb-2 sm:pb-2.5 w-full overflow-x-auto no-scrollbar">
                   {renderAudioTransportControls(
                     isLessonInlineEditing,
                     lessonTokens.length > 0,
@@ -4420,6 +4496,7 @@ export default function App() {
                       isParagraphPlaying={paragraphSpeaking && !paragraphPaused}
                       speechPlanSegments={activeSpeechPlan}
                       onSeekToTime={handleSeekParagraph}
+                      onSetPlaybackPosition={handleSetPlaybackPosition}
                       onInterruptParagraphSpeech={stopParagraphSpeech}
                       savedWords={savedWords}
                       customDict={customDict}
@@ -5011,6 +5088,14 @@ export default function App() {
                       <div className="font-bold text-slate-800 text-sm sm:text-lg truncate">{currentUser.displayName}</div>
                       <div className="text-slate-500 text-xs sm:text-sm truncate">{currentUser.email}</div>
                     </div>
+                    <button
+                      onClick={handleSwitchAccount}
+                      disabled={isSigningIn}
+                      className="p-2 sm:p-2.5 text-emerald-600 hover:bg-emerald-50 disabled:opacity-60 rounded-xl transition-colors shrink-0 cursor-pointer"
+                      title="Đổi tài khoản"
+                    >
+                      {isSigningIn ? <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" /> : <ArrowLeftRight className="w-4 h-4 sm:w-5 sm:h-5" />}
+                    </button>
                     <button 
                       onClick={() => logout()}
                       className="p-2 sm:p-2.5 text-rose-500 hover:bg-rose-50 rounded-xl transition-colors shrink-0 cursor-pointer"
@@ -5213,6 +5298,15 @@ export default function App() {
                   </div>
                   <h3 className="font-bold text-lg text-slate-800 mb-2">Chưa đăng nhập</h3>
                   <p className="text-slate-500 text-sm mb-6 max-w-sm mx-auto">Đăng nhập bằng tài khoản Google để có thể đồng bộ và sao lưu dữ liệu từ vựng của bạn lên Cloud.</p>
+                  <label className="flex items-center justify-center gap-2 mb-4 text-sm text-slate-600 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={rememberLogin}
+                      onChange={(e) => setRememberLoginState(e.target.checked)}
+                      className="w-4 h-4 accent-emerald-600 cursor-pointer"
+                    />
+                    <span>Ghi nhớ đăng nhập trên thiết bị này</span>
+                  </label>
                   <button 
                     type="button"
                     onClick={handleGoogleSignIn}

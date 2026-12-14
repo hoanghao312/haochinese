@@ -427,3 +427,8 @@ body.audacity-maximized-active nav {
   animation: word-popover-enter 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   will-change: transform, opacity;
 }
+
+body.flashcards-active nav[aria-label="Điều hướng chính"],
+body.flashcards-active [data-bottom-nav-trigger="true"] {
+  display: none !important;
+}

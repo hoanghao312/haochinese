@@ -1,4 +1,14 @@
-import { signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  getRedirectResult,
+  setPersistence,
+  signInWithPopup,
+  signInWithRedirect,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  User,
+} from 'firebase/auth';
 import { app, auth } from '../firebase';
 
 export { app, auth };
@@ -10,6 +20,7 @@ const provider = new GoogleAuthProvider();
 const TOKEN_KEY = 'google_drive_access_token';
 const EXPIRY_KEY = 'google_drive_token_expiry';
 const SCOPES_KEY = 'google_drive_granted_scopes';
+const REMEMBER_KEY = 'thao_mochi_remember_login';
 
 let activeSignInPromise: Promise<{ user: User; accessToken: string } | null> | null = null;
 
@@ -31,6 +42,20 @@ const safeStorageRemove = (key: string): void => {
   try {
     localStorage.removeItem(key);
   } catch {}
+};
+
+export const getRememberLogin = (): boolean => safeStorageGet(REMEMBER_KEY) !== '0';
+
+export const setRememberLogin = (remember: boolean): void => {
+  safeStorageSet(REMEMBER_KEY, remember ? '1' : '0');
+};
+
+const applyPersistencePreference = async (): Promise<void> => {
+  try {
+    await setPersistence(auth, getRememberLogin() ? browserLocalPersistence : browserSessionPersistence);
+  } catch (error) {
+    console.warn('Could not set auth persistence:', error);
+  }
 };
 
 const getGrantedScopes = (): Set<string> => {
@@ -85,6 +110,34 @@ export const initAuth = (
   });
 };
 
+export const processRedirectSignIn = async (): Promise<{ user: User; accessToken: string } | null> => {
+  try {
+    const result = await getRedirectResult(auth);
+    if (!result) return null;
+
+    const credential = GoogleAuthProvider.credentialFromResult(result);
+    if (!credential?.accessToken) {
+      throw new Error('Failed to get access token from Firebase redirect sign-in');
+    }
+
+    cachedAccessToken = credential.accessToken;
+    safeStorageSet(TOKEN_KEY, cachedAccessToken);
+    safeStorageSet(EXPIRY_KEY, (new Date().getTime() + 3600 * 1000).toString());
+    return { user: result.user, accessToken: cachedAccessToken };
+  } catch (error: any) {
+    console.error('Redirect sign-in error:', error);
+    throw error;
+  }
+};
+
+const isEmbeddedBrowser = (): boolean => {
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+};
+
 export const googleSignIn = async (scopes?: string[]): Promise<{ user: User; accessToken: string } | null> => {
   if (activeSignInPromise) {
     return activeSignInPromise;
@@ -102,13 +155,21 @@ export const googleSignIn = async (scopes?: string[]): Promise<{ user: User; acc
   }
 
   activeSignInPromise = (async () => {
+    const signInProvider = new GoogleAuthProvider();
+    signInProvider.setCustomParameters({ prompt: 'select_account' });
     try {
-      const signInProvider = new GoogleAuthProvider();
       const combinedScopes = new Set([...granted, ...requestedScopes]);
       combinedScopes.forEach((scope) => {
         signInProvider.addScope(scope);
         provider.addScope(scope);
       });
+
+      await applyPersistencePreference();
+
+      if (isEmbeddedBrowser()) {
+        await signInWithRedirect(auth, signInProvider);
+        return null;
+      }
 
       const result = await signInWithPopup(auth, signInProvider);
       const credential = GoogleAuthProvider.credentialFromResult(result);
@@ -125,6 +186,10 @@ export const googleSignIn = async (scopes?: string[]): Promise<{ user: User; acc
 
       return { user: result.user, accessToken: cachedAccessToken };
     } catch (error: any) {
+      if (error.code === 'auth/popup-blocked') {
+        await signInWithRedirect(auth, signInProvider);
+        return null;
+      }
       if (
         error.code === 'auth/popup-closed-by-user' ||
         error.code === 'auth/cancelled-popup-request' ||

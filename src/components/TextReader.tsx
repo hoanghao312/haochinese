@@ -1,6 +1,7 @@
 import { getMicrophoneStream } from "../microphone";
 import { pinyin } from 'pinyin-pro';
 import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { Token, SavedWord } from "../types";
 import { Sparkles, MessageCircleCode, Volume2, Repeat, Play, Pause, Mic, Square, Loader2, Languages, BookOpen, Layers, Heart, Check, X, Video, Image as ImageIcon, Star, ArrowUp, ArrowDown } from "lucide-react";
 import Markdown from 'react-markdown';
@@ -52,6 +53,7 @@ interface TextReaderProps {
   isParagraphPlaying?: boolean;
   speechPlanSegments?: SpeechPlanSegment[];
   onSeekToTime?: (targetSec: number, initialCharIndex?: number) => void;
+  onSetPlaybackPosition?: (targetSec: number, charIndex: number) => void;
   onInterruptParagraphSpeech?: () => void;
   savedWords?: SavedWord[];
   customDict?: Record<string, Partial<Token>>;
@@ -78,6 +80,7 @@ export default function TextReader({
   isParagraphPlaying = false,
   speechPlanSegments,
   onSeekToTime,
+  onSetPlaybackPosition,
   onInterruptParagraphSpeech,
   savedWords = [],
   customDict = {},
@@ -123,6 +126,15 @@ export default function TextReader({
     if (!el) return;
     el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
   };
+
+  // Mốc giờ nổi (chỉ trên điện thoại) hiện phía trên nhãn Nam/Nữ khi rê/chạm; render ngoài khung cuộn nên không bị cắt
+  const [timeHint, setTimeHint] = useState<{ text: string; left: number; top: number } | null>(null);
+  const showTimeHint = (el: HTMLElement, text: string) => {
+    if (typeof window === 'undefined' || window.innerWidth >= 640) return;
+    const rect = el.getBoundingClientRect();
+    setTimeHint({ text, left: rect.left, top: Math.max(4, rect.top - 8) });
+  };
+  const hideTimeHint = () => setTimeHint(null);
 
   // Context Menu State for each vocabulary word ('info' on right-click, 'tools' on left-click)
   const [wordContextMenu, setWordContextMenu] = useState<{
@@ -1886,7 +1898,7 @@ export default function TextReader({
         : basePad === 'speakerColon'
         ? `pl-0 ${isRowEnd ? 'pr-[7px]' : 'pr-2'}`
         : basePad === 'word'
-        ? `${isRowStart ? 'pl-[2px]' : 'pl-[3px]'} ${isRowEnd ? 'pr-[2px]' : 'pr-[3px]'}`
+        ? `${isRowStart ? 'pl-[2px] max-sm:pl-0' : 'pl-[3px] max-sm:pl-[1px]'} ${isRowEnd ? 'pr-[2px] max-sm:pr-0' : 'pr-[3px] max-sm:pr-[1px]'}`
         : basePad === 'punc'
         ? `${isRowStart ? 'pl-[1px]' : 'pl-0.5'} ${isRowEnd ? 'pr-[1px]' : 'pr-0.5'}`
         : `${isRowStart ? 'pl-0' : ''} ${isRowEnd ? 'pr-0' : ''}`;
@@ -1967,9 +1979,12 @@ export default function TextReader({
     <div className={`relative flex-1 min-h-0 flex flex-col ${containerClassName}`}>
       <div 
         data-reading-theme={readingTheme}
-        className={`relative p-3 sm:p-4 md:p-5 rounded-2xl md:rounded-3xl border shadow-sm min-h-0 flex-1 overflow-y-auto reader-scrollbar transition-colors duration-200 ${themeCanvasClass}`}
+        className={`relative p-2 sm:p-4 md:p-5 rounded-2xl md:rounded-3xl border shadow-sm min-h-0 flex-1 overflow-y-auto reader-scrollbar transition-colors duration-200 ${themeCanvasClass}`}
         ref={containerRef}
-        onScroll={updateScrollNavState}
+        onScroll={() => {
+          updateScrollNavState();
+          hideTimeHint();
+        }}
         onMouseUp={handleMouseUp}
       >
       {/* Floating Audio Button for Selection */}
@@ -2224,7 +2239,7 @@ export default function TextReader({
               ? sentenceInfo.paddingClass
               : isSpeakerTag
               ? (hasFollowingSpeakerPunc ? "pl-1 pr-0" : "pl-1 pr-2")
-              : "px-[3px]";
+              : "px-[3px] max-sm:px-[1px]";
 
             const tokenBorderClass = isInActiveSentence
               ? `${sentenceInfo.borderWidths} ${sentenceInfo.borderColors}`
@@ -2287,7 +2302,7 @@ export default function TextReader({
                   const selection = window.getSelection();
                   if (!selection || selection.toString().trim() === "") {
                     if (token.type === "word" || /[\u4e00-\u9fa5]/.test(token.text)) {
-                      if (isParagraphPlaying && onSeekToTime) {
+                      if (onSetPlaybackPosition) {
                         const clickedCharEl = (e.target as HTMLElement).closest?.("[data-char-offset]");
                         const charOffset = Number(clickedCharEl?.getAttribute("data-char-offset") ?? 0) || 0;
                         const wordCharIndex = (tokenIndices[index] ?? 0) + charOffset;
@@ -2296,9 +2311,10 @@ export default function TextReader({
                           wordCharIndex
                         );
                         if (targetTime !== null) {
-                          onSeekToTime(targetTime, wordCharIndex);
+                          onSetPlaybackPosition(targetTime, wordCharIndex);
                         }
-                        return;
+                        // Đang phát: chỉ dời vị trí (không mở popup); đang dừng: vẫn mở popup từ như cũ
+                        if (isParagraphPlaying) return;
                       }
                       if (wordContextMenu?.token.text === token.text && wordContextMenu.mode === 'info') {
                         setWordContextMenu(null);
@@ -2356,7 +2372,7 @@ export default function TextReader({
 
                   return (
                     <div
-                      className={`flex items-end justify-center ${isSpeakerTag ? "px-0" : "px-0.5"} py-0.5 rounded-md ${
+                      className={`flex items-end justify-center ${isSpeakerTag ? "px-0" : "px-0 sm:px-0.5"} py-0.5 rounded-md ${
                         isKaraokeHighlighted ? "transition-none karaoke-word-active" : "transition-colors duration-150"
                       }`}
                     >
@@ -2372,7 +2388,7 @@ export default function TextReader({
                           >
                             {/* Pinyin ở trên đầu */}
                             <span
-                              className={`select-none ${pinyinSizeClass} flex items-center justify-center font-sans tracking-tight ${isKaraokeHighlighted ? 'transition-none' : 'transition-opacity duration-200'} ${isSpeakerTag ? "px-0" : "px-0.5"} ${
+                              className={`select-none ${pinyinSizeClass} ${showPinyin ? "" : "max-sm:hidden"} flex items-center justify-center font-sans tracking-tight ${isKaraokeHighlighted ? 'transition-none' : 'transition-opacity duration-200'} ${isSpeakerTag ? "px-0" : "px-0 sm:px-0.5"} ${
                                 isSelected
                                   ? `${selectedGreenClass} font-semibold`
                                   : isParagraphSpoken || isKaraokeHighlighted
@@ -2497,16 +2513,24 @@ export default function TextReader({
                       : readingTheme === 'sepia'
                       ? 'text-[#8C7A68] hover:text-[#2C221E] font-normal'
                       : 'text-slate-400 hover:text-black font-normal');
+                const hasSpeakerLabel = hasDialogueRows && hasSpeakerTrigger;
 
                 return (
                   <React.Fragment key={`sent-row-${group.rowIndex}`}>
                     {group.gapBefore && <div className="h-3" />}
                     <div
                       data-sent-row={group.rowIndex}
-                      className="flex items-start w-full"
+                      className={`flex items-start w-full ${lineSpacingClass}`}
+                      onMouseEnter={(e) => {
+                        if (showTimestamp && !hasSpeakerLabel) showTimeHint(e.currentTarget, formatAudioTime(rowStartSec));
+                      }}
+                      onMouseLeave={() => {
+                        if (!hasSpeakerLabel) hideTimeHint();
+                      }}
                     >
+                      <div className="flex shrink-0">
                       {showTimestamp && (
-                        <div className={`shrink-0 whitespace-nowrap select-none ${lineSpacingClass}`}>
+                        <div className={`shrink-0 whitespace-nowrap select-none max-sm:hidden ${lineSpacingClass}`}>
                           <button
                             type="button"
                             onClick={(e) => {
@@ -2537,6 +2561,11 @@ export default function TextReader({
                         <div className={`shrink-0 whitespace-nowrap select-none ${lineSpacingClass}`}>
                           <button
                             type="button"
+                            data-speaker-btn="true"
+                            onMouseEnter={(e) => showTimeHint(e.currentTarget, formatAudioTime(rowStartSec))}
+                            onMouseLeave={hideTimeHint}
+                            onFocus={(e) => showTimeHint(e.currentTarget, formatAudioTime(rowStartSec))}
+                            onBlur={hideTimeHint}
                             onClick={(e) => {
                               e.stopPropagation();
                               handleSpeakDialogueRow(group, rowGender);
@@ -2544,7 +2573,7 @@ export default function TextReader({
                             onMouseDown={(e) => e.stopPropagation()}
                             onMouseUp={(e) => e.stopPropagation()}
                             title={`Phát lại dòng của ${rowGender === 'male' ? 'Nam' : 'Nữ'}`}
-                            className={`inline-flex flex-col items-center justify-end align-bottom pt-2 pb-1 mb-1 pl-1 pr-2 bg-transparent border-y border-x-0 border-transparent select-none whitespace-nowrap cursor-pointer transition-opacity duration-150 hover:opacity-75 ${
+                            className={`inline-flex flex-col items-center justify-end align-bottom pt-2 pb-1 mb-1 pl-1 pr-2 max-sm:pl-0 max-sm:pr-1 bg-transparent border-y border-x-0 border-transparent select-none whitespace-nowrap cursor-pointer transition-opacity duration-150 hover:opacity-75 ${
                               !showHanzi ? "opacity-0 pointer-events-none" : ""
                             }`}
                           >
@@ -2560,6 +2589,7 @@ export default function TextReader({
                           </button>
                         </div>
                       )}
+                      </div>
                       <div className="flex-1 min-w-0 text-left">
                         <div className={lineSpacingClass}>{contentNodes}</div>
                         {translationNode}
@@ -2572,6 +2602,24 @@ export default function TextReader({
           );
         })()}
       </div>
+
+      {timeHint &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            style={{ left: timeHint.left, top: timeHint.top }}
+            className={`fixed z-[200] pointer-events-none rounded-lg border px-1.5 py-0.5 text-[10px] font-mono tabular-nums leading-none shadow-xs ${
+              readingTheme === 'dark'
+                ? 'bg-slate-800/95 border-slate-600 text-slate-200'
+                : readingTheme === 'sepia'
+                ? 'bg-[#F3E9D2]/95 border-[#E0D2B4] text-[#2C221E]'
+                : 'bg-white/95 border-slate-200 text-slate-600'
+            }`}
+          >
+            {timeHint.text}
+          </div>,
+          document.body
+        )}
 
       {/* Context Menu: Mode 'info' (Chuột trái) & Mode 'tools' (Chuột phải) */}
       {wordContextMenu && wordContextMenu.mode === 'info' && (() => {

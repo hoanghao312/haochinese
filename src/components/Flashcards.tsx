@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { speakMandarin, prefetchMandarinSpeech, cancelSpeech } from "../utils/speech";
 import CustomFolderSelect from "./CustomFolderSelect";
 import { calculateSM2 } from "../utils/sm2";
-import { Loader2, ArrowRight, RotateCcw, Volume2, Check, X, BrainCircuit, RefreshCw, Maximize2, Minimize2, ArrowLeftRight, Folder as FolderIcon, FolderTree, Layers, Video, Image as ImageIcon, PauseCircle } from "lucide-react";
+import { Loader2, ArrowRight, RotateCcw, Volume2, Check, BrainCircuit, RefreshCw, Maximize2, Minimize2, ArrowLeft, ArrowLeftRight, Folder as FolderIcon, FolderTree, Layers, Video, Image as ImageIcon, PauseCircle } from "lucide-react";
 import RadicalBreakdownModal from "./RadicalBreakdownModal";
 import YouglishModal from "./YouglishModal";
 import GoogleImagesModal from "./GoogleImagesModal";
@@ -63,6 +63,18 @@ export default function Flashcards({ words, folders = [], initialFolderId = null
   useEffect(() => {
     return () => {
       cancelSpeech();
+    };
+  }, []);
+
+  useEffect(() => {
+    const className = 'flashcards-active';
+    const wasActive = document.body.classList.contains(className);
+    document.body.classList.add(className);
+
+    return () => {
+      if (!wasActive) {
+        document.body.classList.remove(className);
+      }
     };
   }, []);
 
@@ -241,7 +253,7 @@ export default function Flashcards({ words, folders = [], initialFolderId = null
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const isTextInput = (e.target instanceof HTMLInputElement && e.target.type !== 'checkbox' && e.target.type !== 'radio') || e.target instanceof HTMLTextAreaElement;
-      if (isTextInput) return;
+      if (isTextInput && !showAnswer) return;
       if (isInternalRadicalOpen || showYouglish || showGoogleImages) return;
       if (!currentWord || sessionCompleted) return;
 
@@ -350,8 +362,13 @@ export default function Flashcards({ words, folders = [], initialFolderId = null
           >
             {isExpanded ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
           </button>
-          <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors bg-slate-100 dark:bg-slate-800 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700">
-            <X className="w-5 h-5" />
+          <button
+            onClick={onClose}
+            className="inline-flex h-10 w-10 items-center justify-center text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-colors bg-slate-100 dark:bg-slate-800 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700"
+            title="Quay về danh sách từ vựng"
+            aria-label="Quay về danh sách từ vựng"
+          >
+            <ArrowLeft className="w-5 h-5" />
           </button>
         </div>
       </div>
@@ -532,8 +549,8 @@ export default function Flashcards({ words, folders = [], initialFolderId = null
                       transform: 'rotateY(180deg)',
                     }}
                   >
-                    {/* Top Action Buttons (Back Face): Chiết tự, YouGlish, Hình ảnh, Phát âm - Di chuyển sang giữa */}
-                    <div className="absolute top-3.5 sm:top-4 left-1/2 -translate-x-1/2 flex items-center justify-center gap-2 z-10">
+                    {/* Action buttons are centered below the result tag. */}
+                    <div className="absolute top-12 left-1/2 -translate-x-1/2 flex items-center justify-center gap-2 z-10">
                       {currentWord && /[\u4e00-\u9fa5]/.test(currentWord.text) && (
                         <button 
                           type="button"
@@ -541,7 +558,7 @@ export default function Flashcards({ words, folders = [], initialFolderId = null
                             e.stopPropagation();
                             handleOpenRadicals(currentWord.text);
                           }}
-                          className="p-2.5 rounded-full hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-500 hover:text-emerald-600 dark:text-emerald-400 transition-colors bg-white/95 dark:bg-slate-800/90 border border-slate-100 dark:border-slate-700/70 shadow-xs cursor-pointer"
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-500 hover:text-emerald-600 dark:text-emerald-400 transition-colors bg-white/95 dark:bg-slate-800/90 border border-slate-100 dark:border-slate-700/70 shadow-xs cursor-pointer"
                           title="Chia các bộ thủ (Chiết tự)"
                         >
                           <Layers className="w-4 h-4" />
@@ -553,7 +570,7 @@ export default function Flashcards({ words, folders = [], initialFolderId = null
                           e.stopPropagation();
                           setShowYouglish(true);
                         }}
-                        className="p-2.5 rounded-full hover:bg-red-50 dark:hover:bg-red-950/40 text-red-500 hover:text-red-600 dark:text-red-400 transition-colors bg-white/95 dark:bg-slate-800/90 border border-slate-100 dark:border-slate-700/70 shadow-xs cursor-pointer"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-red-50 dark:hover:bg-red-950/40 text-red-500 hover:text-red-600 dark:text-red-400 transition-colors bg-white/95 dark:bg-slate-800/90 border border-slate-100 dark:border-slate-700/70 shadow-xs cursor-pointer"
                         title="Xem video thực tế trên YouGlish"
                       >
                         <Video className="w-4 h-4" />
@@ -564,7 +581,7 @@ export default function Flashcards({ words, folders = [], initialFolderId = null
                           e.stopPropagation();
                           setShowGoogleImages(true);
                         }}
-                        className="p-2.5 rounded-full hover:bg-sky-50 dark:hover:bg-sky-950/40 text-sky-500 hover:text-sky-600 dark:text-sky-400 transition-colors bg-white/95 dark:bg-slate-800/90 border border-slate-100 dark:border-slate-700/70 shadow-xs cursor-pointer"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-sky-50 dark:hover:bg-sky-950/40 text-sky-500 hover:text-sky-600 dark:text-sky-400 transition-colors bg-white/95 dark:bg-slate-800/90 border border-slate-100 dark:border-slate-700/70 shadow-xs cursor-pointer"
                         title="Xem hình ảnh minh họa"
                       >
                         <ImageIcon className="w-4 h-4" />
@@ -572,7 +589,7 @@ export default function Flashcards({ words, folders = [], initialFolderId = null
                       <button 
                         type="button"
                         onClick={handleSpeak}
-                        className="p-2.5 rounded-full hover:bg-amber-50 dark:hover:bg-slate-800 transition-colors text-amber-600 dark:text-amber-400 bg-white/95 dark:bg-slate-800/90 border border-slate-100 dark:border-slate-700/70 shadow-xs cursor-pointer"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-amber-50 dark:hover:bg-slate-800 transition-colors text-amber-600 dark:text-amber-400 bg-white/95 dark:bg-slate-800/90 border border-slate-100 dark:border-slate-700/70 shadow-xs cursor-pointer"
                         title="Phát âm"
                       >
                         <Volume2 className="w-4 h-4" />
@@ -583,7 +600,7 @@ export default function Flashcards({ words, folders = [], initialFolderId = null
                           e.stopPropagation();
                           handleSuspendCard();
                         }}
-                        className="p-2.5 rounded-full hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-500 hover:text-amber-600 dark:text-amber-400 transition-colors bg-white/95 dark:bg-slate-800/90 border border-slate-100 dark:border-slate-700/70 shadow-xs cursor-pointer"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-500 hover:text-amber-600 dark:text-amber-400 transition-colors bg-white/95 dark:bg-slate-800/90 border border-slate-100 dark:border-slate-700/70 shadow-xs cursor-pointer"
                         title="Tạm hoãn thẻ này (Anki Suspend • @)"
                       >
                         <PauseCircle className="w-4 h-4" />
@@ -592,7 +609,7 @@ export default function Flashcards({ words, folders = [], initialFolderId = null
 
                     {/* Result Tag for vi-zh mode */}
                     {learningMode === 'vi-zh' && isCorrect !== null && (
-                      <div className={`absolute top-4 left-4 sm:left-6 text-xs font-bold px-3 py-1 rounded-full z-10 ${
+                      <div className={`absolute top-4 left-1/2 -translate-x-1/2 text-xs font-bold px-3 py-1 rounded-full z-20 whitespace-nowrap ${
                         isCorrect ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400' : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400'
                       }`}>
                         {isCorrect ? '✓ Chính xác' : '✗ Chưa đúng'}
@@ -600,7 +617,7 @@ export default function Flashcards({ words, folders = [], initialFolderId = null
                     )}
 
                     {/* Center Typography Stack (Hanzi -> Pinyin -> Hairline -> Meaning -> Metadata) */}
-                    <div className="w-full flex-1 flex flex-col items-center justify-center pt-8 sm:pt-9 pb-1 text-center">
+                    <div className="w-full flex-1 flex flex-col items-center justify-center pt-8 sm:pt-9 pb-1 text-center translate-y-4">
                       <div 
                         className="text-5xl md:text-6xl font-bold text-center tracking-wider text-green-600 dark:text-green-400 leading-none mb-2.5 select-text" 
                         style={{ fontFamily: '"DFKAI-SB", "KaiTi", serif' }}

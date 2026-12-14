@@ -646,43 +646,40 @@ export default function RadicalBreakdownModal({
       onClick={onClose}
     >
       <div 
-        className="bg-white dark:bg-slate-900 rounded-[28px] shadow-2xl border border-slate-100 dark:border-slate-800 w-full max-w-5xl max-h-[95vh] flex flex-col overflow-hidden"
+        className="bg-white dark:bg-slate-900 rounded-[28px] shadow-2xl border border-slate-100 dark:border-slate-800 w-full max-w-5xl max-h-[96dvh] sm:max-h-[95vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 shrink-0">
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-tr from-rose-500 to-red-600 flex items-center justify-center text-white shadow-md shadow-rose-500/20 shrink-0">
+        <div className="flex items-center sm:justify-between gap-2 sm:gap-3 px-3 sm:px-6 py-2.5 sm:py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 shrink-0">
+          <div className="flex items-center justify-between gap-2 min-w-0 max-sm:contents">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-rose-500 to-red-600 flex items-center justify-center text-white shadow-md shadow-rose-500/20 shrink-0">
               <Layers className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                Chiết tự & Phân tích Bộ thủ
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300">
-                  Bộ thủ màu Đỏ
-                </span>
-              </h3>
-              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
-                Phân rã cấu tạo chữ Hán theo các bộ thủ & thành phần trực quan
-              </p>
-            </div>
+
+            <button
+              onClick={onClose}
+              className="sm:hidden max-sm:order-last p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
+              title="Đóng"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
 
-          <div className="flex items-center gap-2">
-            <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5">
-              <div className="relative">
+          <div className="flex items-center gap-2 max-sm:flex-1 max-sm:min-w-0">
+            <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5 flex-1 min-w-0 sm:flex-none">
+              <div className="relative flex-1 min-w-0 sm:flex-none">
                 <input
                   type="text"
                   placeholder="Nhập từ/chữ Hán..."
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  className="w-28 sm:w-44 px-3 py-1.5 pl-8 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
+                  className="w-full sm:w-44 px-3 py-2 sm:py-1.5 pl-8 text-base sm:text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
                 />
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
               </div>
               <button
                 type="submit"
-                className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-800 text-white hover:bg-slate-900 transition shrink-0"
+                className="px-3 py-2 sm:py-1.5 text-xs font-semibold rounded-xl bg-slate-800 text-white hover:bg-slate-900 transition shrink-0"
               >
                 Tra
               </button>
@@ -690,7 +687,7 @@ export default function RadicalBreakdownModal({
 
             <button
               onClick={onClose}
-              className="p-1.5 sm:p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              className="hidden sm:block p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
               title="Đóng"
             >
               <X className="w-5 h-5" />
@@ -724,9 +721,9 @@ export default function RadicalBreakdownModal({
         <div className="flex-1 overflow-y-auto custom-scrollbar p-3.5 sm:p-5 space-y-3.5 sm:space-y-4">
           
           {/* Word Overview & Character Attributes Integrated Top Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-3 sm:px-4 sm:py-2.5 rounded-2xl bg-gradient-to-r from-emerald-50/70 via-slate-50/80 to-blue-50/70 dark:from-slate-800/90 dark:via-slate-800 dark:to-slate-900 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 max-sm:flex-col max-sm:justify-center max-sm:gap-y-2 p-3 sm:px-4 sm:py-2.5 rounded-2xl bg-gradient-to-r from-emerald-50/70 via-slate-50/80 to-blue-50/70 dark:from-slate-800/90 dark:via-slate-800 dark:to-slate-900 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs">
             {/* Left: Word + Pinyin + Speaker */}
-            <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+            <div className="flex items-center gap-3 sm:gap-4 flex-nowrap min-w-0 max-sm:mx-auto max-sm:justify-center">
               <span 
                 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-wider shrink-0 flex items-center gap-0.5"
                 style={{ fontFamily: '"Microsoft YaHei", "微软雅黑", sans-serif' }}
@@ -808,19 +805,19 @@ export default function RadicalBreakdownModal({
             </div>
 
             {/* Right: Character Attributes Badges (Hán Việt, Số nét, Kết cấu) */}
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 max-sm:w-full">
               {!isCurrentCharLoading && activeCharData?.hanviet && (
-                <div className="px-2.5 py-1 rounded-xl bg-rose-50 dark:bg-rose-900/30 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-bold shadow-2xs">
+                <div className="px-2.5 py-1 max-sm:px-2 max-sm:text-[11px] rounded-xl bg-rose-50 dark:bg-rose-900/30 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-bold shadow-2xs">
                   Hán Việt: <span className="font-extrabold">{activeCharData.hanviet}</span>
                 </div>
               )}
               {!isCurrentCharLoading && activeCharData?.strokeCount ? (
-                <div className="px-2.5 py-1 rounded-xl bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs font-semibold shadow-2xs">
+                <div className="px-2.5 py-1 max-sm:px-2 max-sm:text-[11px] rounded-xl bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs font-semibold shadow-2xs">
                   Tổng: <b>{activeCharData.strokeCount} nét</b>
                 </div>
               ) : null}
               {!isCurrentCharLoading && activeCharData?.structure && (
-                <div className="px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-xs font-semibold shadow-2xs">
+                <div className="px-2.5 py-1 max-sm:px-2 max-sm:text-[11px] rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-xs font-semibold shadow-2xs">
                   Kết cấu: <b>{activeCharData.structure}</b>
                 </div>
               )}
@@ -968,11 +965,10 @@ export default function RadicalBreakdownModal({
             <div className="md:col-span-7 space-y-2">
               
               {/* Header Title of Components */}
-              <div className="flex items-center justify-between pb-0.5">
+              <div className="flex flex-col min-[420px]:flex-row min-[420px]:items-center justify-between gap-0.5 pb-0.5">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Cấu tạo chia các bộ thủ & thành phần {!isCurrentCharLoading && activeCharData?.components ? `(${activeCharData.components.length})` : ''}
+                  Cấu tạo chia các bộ thủ &amp; thành phần {!isCurrentCharLoading && activeCharData?.components ? `(${activeCharData.components.length})` : ''}
                 </h4>
-                <span className="text-[10px] sm:text-[11px] text-slate-400">Bấm vào bộ thủ để nghe âm đọc</span>
               </div>
 
               {/* Components Breakdown Cards (Chia các bộ phận/bộ thủ) */}
@@ -1115,13 +1111,6 @@ export default function RadicalBreakdownModal({
           </div>
         </div>
 
-        {/* Modal Footer */}
-        <div className="px-5 py-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 flex items-center justify-between shrink-0">
-          <div className="text-xs text-slate-500 flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Mẹo: Bạn có thể nhấn vào từng chữ Hán ở thanh trên để xem bộ thủ riêng của chữ đó.</span>
-          </div>
-        </div>
       </div>
 
       {/* YouGlish Video Modal */}

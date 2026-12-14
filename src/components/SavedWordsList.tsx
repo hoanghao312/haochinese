@@ -965,9 +965,9 @@ export default function SavedWordsList({
             <span>TỪ VỰNG ({savedWords.length})</span>
           </h3>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 w-full">
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-4 w-full">
           {/* Dynamic Search Bar & Add Folder */}
-          <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:flex-1">
+          <div className="flex items-center justify-center gap-1.5 sm:gap-2 w-full sm:w-auto sm:mx-auto">
             {activeFolderId !== null && (
               <>
                 <div className="relative flex-1 min-w-[110px] sm:flex-none sm:w-56 shrink-0">
@@ -1019,7 +1019,7 @@ export default function SavedWordsList({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-3 w-full md:w-auto md:justify-end">
+          <div className="flex flex-wrap items-center justify-center gap-3 w-full">
           {/* Advanced Filter Modal */}
           <AnimatePresence>
             {showAdvancedFilters && (
@@ -1160,10 +1160,10 @@ export default function SavedWordsList({
             )}
           </AnimatePresence>
             
-            <div className="flex flex-wrap items-center justify-center gap-2 w-full sm:w-auto">
+            <div className="flex flex-nowrap items-center justify-center gap-1.5 w-full sm:w-auto">
             <button
               onClick={toggleCompactView}
-              className={`p-1.5 rounded-xl border transition-all duration-300 flex-shrink-0 cursor-pointer ${
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-300 flex-shrink-0 cursor-pointer ${
                 isCompactView 
                   ? 'bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700 shadow-xs ring-1 ring-amber-400' 
                   : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750'
@@ -1174,7 +1174,7 @@ export default function SavedWordsList({
             </button>
             <button
               onClick={() => setFlashcardMode('zh-vi')}
-              className="px-2.5 py-1.5 rounded-xl border transition-all duration-300 flex-shrink-0 bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800/50 hover:bg-amber-100 dark:hover:bg-amber-900/50 flex items-center justify-center gap-2"
+              className="h-9 px-2.5 rounded-xl border transition-all duration-300 flex-shrink-0 bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800/50 hover:bg-amber-100 dark:hover:bg-amber-900/50 inline-flex items-center justify-center gap-2"
               title="Ôn tập Flashcards"
             >
               <BookOpen className="w-3.5 h-3.5" />
@@ -1190,7 +1190,7 @@ export default function SavedWordsList({
             <button
               onClick={() => setShowExcelUploadModal(true)}
               disabled={isProcessingExcel}
-              className={`relative p-1.5 rounded-xl border transition-all duration-300 flex-shrink-0 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 disabled:opacity-50`}
+              className={`relative inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-300 flex-shrink-0 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 disabled:opacity-50`}
               title="Nhập từ vựng bằng file Excel"
             >
               {estimatedTimeRemaining !== null && (
@@ -1204,7 +1204,7 @@ export default function SavedWordsList({
             <button
               onClick={() => handleOpenExportModal()}
               disabled={savedWords.length === 0}
-              className={`p-1.5 rounded-xl border transition-all duration-300 flex-shrink-0 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800/50 hover:bg-blue-100 dark:hover:bg-blue-900/50 disabled:opacity-50`}
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-300 flex-shrink-0 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800/50 hover:bg-blue-100 dark:hover:bg-blue-900/50 disabled:opacity-50`}
               title="Xuất từ vựng ra file Excel"
             >
               <Download className="w-3.5 h-3.5" />
@@ -1213,7 +1213,7 @@ export default function SavedWordsList({
             <button
               onClick={handleRemoveDuplicates}
               disabled={savedWords.length === 0}
-              className={`p-1.5 rounded-xl border transition-all duration-300 flex-shrink-0 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800/50 hover:bg-red-100 dark:hover:bg-red-900/50 disabled:opacity-50`}
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-300 flex-shrink-0 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800/50 hover:bg-red-100 dark:hover:bg-red-900/50 disabled:opacity-50`}
               title="Xóa từ trùng lặp"
             >
               <Eraser className="w-3.5 h-3.5" />
@@ -1221,7 +1221,7 @@ export default function SavedWordsList({
 
             <button
               onClick={() => setShowAddForm(!showAddForm)}
-              className={`p-1.5 rounded-xl border transition-all duration-300 flex-shrink-0 ${showAddForm ? 'bg-amber-100 dark:bg-amber-900/50 border-amber-300 text-amber-700 dark:text-amber-400' : 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100 hover:opacity-90'}`}
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-300 flex-shrink-0 ${showAddForm ? 'bg-amber-100 dark:bg-amber-900/50 border-amber-300 text-amber-700 dark:text-amber-400' : 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100 hover:opacity-90'}`}
               title="Thêm từ vựng mới"
             >
               {showAddForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}

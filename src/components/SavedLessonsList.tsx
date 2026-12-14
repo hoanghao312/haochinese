@@ -378,17 +378,26 @@ export default function SavedLessonsList({
                               e.preventDefault();
                               setFolderContextMenu({ folderId: f.id, folderName: f.name, x: e.clientX, y: e.clientY });
                             }}
-                            className="flex items-center gap-4 p-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-sm transition-all text-left cursor-pointer"
+                            className="group flex items-center gap-3.5 p-4 bg-gradient-to-r from-white via-blue-50/30 to-indigo-50/50 dark:from-slate-800 dark:via-slate-800 dark:to-indigo-950/25 border border-slate-200/90 dark:border-slate-700 rounded-2xl hover:-translate-y-0.5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md hover:shadow-blue-100/60 dark:hover:shadow-none transition-all text-left cursor-pointer overflow-hidden relative"
                           >
-                            <div className="p-2.5 bg-blue-50 dark:bg-blue-500/10 text-blue-500 rounded-xl shrink-0">
-                              <FolderIcon className="w-6 h-6 fill-blue-500/20" />
+                            <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-blue-400 to-indigo-500 opacity-70 group-hover:opacity-100 transition-opacity" />
+                            <div className="p-2.5 bg-blue-100/80 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 rounded-xl shrink-0 ring-1 ring-blue-200/60 dark:ring-blue-500/20">
+                              <FolderIcon className="w-6 h-6 fill-blue-500/20 transition-transform group-hover:scale-105" />
                             </div>
-                            <div className="flex-1 min-w-0">
-                              <h4 className="font-bold text-slate-800 dark:text-slate-200 truncate">{f.name}</h4>
-                              <p className="text-xs text-slate-400 mt-0.5">
-                                {folders.filter(sub => sub.parentId === f.id).length} thư mục, {lessons.filter(l => l.folderId === f.id).length} bài đọc
+                            <div className="flex-1 min-w-0 text-center">
+                              <h4 className="font-bold text-slate-800 dark:text-slate-100 truncate tracking-tight">{f.name}</h4>
+                              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center justify-center gap-2">
+                                <span className="inline-flex items-center gap-1 rounded-md bg-white/80 dark:bg-slate-900/40 px-1.5 py-0.5">
+                                  <FolderPlus className="w-3 h-3 text-blue-500" />
+                                  {folders.filter(sub => sub.parentId === f.id).length} thư mục
+                                </span>
+                                <span className="inline-flex items-center gap-1 rounded-md bg-white/80 dark:bg-slate-900/40 px-1.5 py-0.5">
+                                  <FileText className="w-3 h-3 text-indigo-500" />
+                                  {lessons.filter(l => l.folderId === f.id).length} bài đọc
+                                </span>
                               </p>
                             </div>
+                            <ChevronRight className="w-5 h-5 text-slate-300 dark:text-slate-600 group-hover:text-blue-500 group-hover:translate-x-0.5 transition-all shrink-0" />
                           </button>
                         ))}
                       </div>
@@ -411,13 +420,14 @@ export default function SavedLessonsList({
                           {displayedLessons.map((lesson, idx) => (
                             <div 
                               key={lesson.id}
-                              className="group flex flex-col p-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-sm transition-all cursor-pointer relative"
+                              className="group flex flex-col p-4 bg-gradient-to-br from-white via-white to-rose-50/30 dark:from-slate-800 dark:via-slate-800 dark:to-rose-950/15 border border-slate-200/90 dark:border-slate-700 rounded-2xl hover:-translate-y-0.5 hover:border-rose-300 dark:hover:border-rose-600/70 hover:shadow-md hover:shadow-rose-100/50 dark:hover:shadow-none transition-all cursor-pointer relative overflow-hidden"
                               onClick={() => {
                                 if (editingLessonId !== lesson.id) {
                                   onOpenLesson(lesson);
                                 }
                               }}
                             >
+                              <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-rose-400 to-orange-400 opacity-70 group-hover:opacity-100 transition-opacity" />
                               <div className="absolute top-4 right-4 flex items-center gap-1 opacity-90 sm:opacity-0 group-hover:opacity-100 transition-all z-10">
                                 {onOpenVirtualTutor && editingLessonId !== lesson.id && (
                                   <button 
@@ -458,11 +468,11 @@ export default function SavedLessonsList({
                                   <X className="w-4 h-4" />
                                 </button>
                               </div>
-                              <div className="flex items-start gap-2.5 mb-2 pr-16">
+                              <div className="flex items-center gap-2.5 mb-3 pr-16">
                                 <span className="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold flex items-center justify-center shrink-0 mt-1.5">
                                   {idx + 1}
                                 </span>
-                                <div className="p-2.5 bg-rose-50 dark:bg-rose-500/10 text-rose-500 rounded-xl shrink-0">
+                                <div className="p-2.5 bg-rose-100/80 dark:bg-rose-500/15 text-rose-500 rounded-xl shrink-0 ring-1 ring-rose-200/70 dark:ring-rose-500/20">
                                   <FileText className="w-5 h-5" />
                                 </div>
                                 {editingLessonId === lesson.id ? (
@@ -495,11 +505,11 @@ export default function SavedLessonsList({
                                     </button>
                                   </div>
                                 ) : (
-                                  <h4 className="font-bold text-slate-800 dark:text-slate-200 leading-tight line-clamp-2 mt-0.5">{lesson.title}</h4>
+                                  <h4 className="font-bold text-slate-800 dark:text-slate-100 leading-tight line-clamp-2">{lesson.title}</h4>
                                 )}
                               </div>
-                              <div className="flex items-center justify-between gap-2 text-xs text-slate-400 font-medium mt-auto pt-2 border-t border-slate-100 dark:border-slate-700/40">
-                                <div className="flex items-center gap-1.5">
+                              <div className="flex items-center justify-between gap-2 text-xs text-slate-400 font-medium mt-auto pt-3 border-t border-slate-100 dark:border-slate-700/40">
+                                <div className="flex items-center gap-1.5 rounded-lg bg-slate-50 dark:bg-slate-900/40 px-2 py-1">
                                   <Clock className="w-3.5 h-3.5" />
                                   {new Date(lesson.savedAt).toLocaleDateString('vi-VN')}
                                 </div>
@@ -509,7 +519,7 @@ export default function SavedLessonsList({
                                       e.stopPropagation();
                                       onOpenListening(lesson);
                                     }}
-                                    className="flex items-center gap-1 text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 px-2 py-0.5 rounded-md transition cursor-pointer"
+                                    className="flex items-center gap-1 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 bg-indigo-50 dark:bg-indigo-900/30 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 px-2 py-1 rounded-lg transition cursor-pointer ring-1 ring-indigo-100 dark:ring-indigo-800/50"
                                     title="Luyện nghe đoạn văn này"
                                   >
                                     <Headphones className="w-3 h-3" />

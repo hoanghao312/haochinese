@@ -147,6 +147,7 @@ export function buildStoryPrompt(params: {
     format === 'dialogue'
       ? `\nHÌNH THỨC BẮT BUỘC: ĐOẠN HỘI THOẠI ĐỐI ĐÁP GIỮA 2 NGƯỜI (1 NAM VÀ 1 NỮ).
 - Bắt buộc phải viết dưới dạng đoạn hội thoại giao tiếp tự nhiên qua lại giữa một nhân vật nam và một nhân vật nữ.
+- Bối cảnh bắt buộc: cuộc trò chuyện giữa 2 người bạn thân là sinh viên đại học, khoảng 20 tuổi (đời sống ký túc xá, lớp học, thi cử, câu lạc bộ, ăn uống, hẹn hò cuối tuần, làm thêm...). Giọng văn trẻ trung, thân mật, tự nhiên như bạn bè đồng trang lứa, xưng hô ngang hàng (như 你, 我, tên gọi thân mật), không dùng giọng trang trọng hay kiểu thầy–trò, cha–con.
 - Mỗi câu thoại phải ghi rõ người nói ở đầu mỗi câu, tách câu xuống dòng rõ ràng (dùng "男：" cho từng câu của nhân vật nam và "女：" cho từng câu của nhân vật nữ).${
           structuredLessonOutput
             ? ''
