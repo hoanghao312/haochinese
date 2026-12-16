@@ -17,6 +17,7 @@ interface StoryGeneratorModalProps {
   folders: Folder[];
   initialFilterType?: StoryFilterType;
   initialFolderId?: string;
+  targetSaveFolderId?: string;
   targetSaveFolderName?: string | null;
   allowTopicMode?: boolean;
   isGenerating?: boolean;
@@ -33,6 +34,7 @@ export default function StoryGeneratorModal({
   folders,
   initialFilterType = 'vocab',
   initialFolderId = '',
+  targetSaveFolderId = '',
   targetSaveFolderName = null,
   allowTopicMode = false,
   isGenerating = false,
@@ -48,17 +50,23 @@ export default function StoryGeneratorModal({
   const [storyLength, setStoryLength] = useState(200);
   const [storyCount, setStoryCount] = useState(1);
   const [storyFolderId, setStoryFolderId] = useState<string>(initialFolderId);
+  const [saveFolderId, setSaveFolderId] = useState<string>(targetSaveFolderId);
   const [storyTopic, setStoryTopic] = useState<string>('');
 
   useEffect(() => {
     if (!isOpen) return;
     setStoryFilterType(initialFilterType);
+    setSaveFolderId(
+      folders.some((folder) => folder.id === targetSaveFolderId)
+        ? targetSaveFolderId
+        : ''
+    );
     if (initialFolderId) {
       setStoryFolderId(initialFolderId);
     } else if (folders.length > 0 && !storyFolderId) {
       setStoryFolderId(folders[0].id);
     }
-  }, [isOpen, initialFilterType, initialFolderId, folders]);
+  }, [isOpen, initialFilterType, initialFolderId, targetSaveFolderId, folders]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -73,6 +81,10 @@ export default function StoryGeneratorModal({
 
   const unknownCount = savedWords.filter((w) => !w.isKnown).length;
   const upperBound = Math.max(1, unknownCount);
+  const selectedSaveFolder = folders.find((folder) => folder.id === saveFolderId);
+  const selectedSaveFolderName = selectedSaveFolder
+    ? getFolderPath(folders, selectedSaveFolder.id)
+    : targetSaveFolderName;
 
   const normalizeRangeValue = (raw: string, fallback: number): number => {
     const parsed = parseInt(raw, 10);
@@ -125,11 +137,31 @@ export default function StoryGeneratorModal({
 
             <div className="p-5 flex flex-col gap-4 overflow-y-auto flex-1 min-h-0">
               {targetSaveFolderName && (
-                <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-900/25 border border-amber-200 dark:border-amber-800/70 text-xs sm:text-sm text-amber-800 dark:text-amber-200">
-                  <FolderIcon className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                  <span className="min-w-0 truncate">
-                    Tự động lưu vào thư mục: <strong className="font-semibold">{targetSaveFolderName}</strong>
-                  </span>
+                <div className="flex flex-col gap-1.5 px-3.5 py-3 rounded-xl bg-amber-50 dark:bg-amber-900/25 border border-amber-200 dark:border-amber-800/70">
+                  <label
+                    htmlFor="story-save-folder"
+                    className="flex items-center gap-2 text-xs sm:text-sm font-medium text-amber-800 dark:text-amber-200"
+                  >
+                    <FolderIcon className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                    Tự động lưu vào thư mục
+                  </label>
+                  <select
+                    id="story-save-folder"
+                    disabled={isGenerating}
+                    value={saveFolderId}
+                    onChange={(event) => setSaveFolderId(event.target.value)}
+                    className="w-full bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 text-slate-700 dark:text-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-60"
+                  >
+                    {[...folders]
+                      .sort((a, b) =>
+                        getFolderPath(folders, a.id).localeCompare(getFolderPath(folders, b.id))
+                      )
+                      .map((folder) => (
+                        <option key={folder.id} value={folder.id}>
+                          {getFolderPath(folders, folder.id)}
+                        </option>
+                      ))}
+                  </select>
                 </div>
               )}
 
@@ -351,8 +383,8 @@ export default function StoryGeneratorModal({
                     value={storyTopic}
                     onChange={(e) => setStoryTopic(e.target.value)}
                     placeholder={
-                      targetSaveFolderName
-                        ? `Mặc định theo thư mục "${targetSaveFolderName}"...`
+                      selectedSaveFolderName
+                        ? `Mặc định theo thư mục "${selectedSaveFolderName}"...`
                         : 'VD: Giao tiếp công việc, đi mua sắm, du lịch...'
                     }
                     className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-60"
@@ -404,6 +436,7 @@ export default function StoryGeneratorModal({
                     unknownStart: normalizeRangeValue(storyUnknownStart, 1),
                     unknownEnd: normalizeRangeValue(storyUnknownEnd, Math.min(20, upperBound)),
                     folderId: storyFolderId,
+                    saveFolderId,
                     topic: storyTopic,
                   })
                 }

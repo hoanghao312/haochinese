@@ -12,6 +12,7 @@ export interface StoryGenerationOptions {
   unknownStart: number;
   unknownEnd: number;
   folderId: string;
+  saveFolderId?: string;
   topic?: string;
 }
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { X, ExternalLink, Video, Search, RefreshCw, Volume2, RotateCcw, RotateCw, SkipBack, SkipForward, Play, Pause, Repeat, Eye, EyeOff, Gauge, Languages, Loader2 } from "lucide-react";
+import { X, ExternalLink, Video, Search, RefreshCw, Volume2, RotateCcw, RotateCw, SkipBack, SkipForward, Play, Pause, Repeat, Eye, EyeOff, Gauge, Languages, Loader2, BookOpen, Layers, Image as ImageIcon } from "lucide-react";
 import { pinyin as getPinyinPro } from "pinyin-pro";
 import { speakMandarin } from "../utils/speech";
 
@@ -1055,13 +1055,45 @@ export default function YouglishModal({
 
   return (
     <div 
-      className="fixed inset-0 z-[100020] flex items-center justify-center p-1.5 sm:p-3 bg-slate-900/75 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-[100020] flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[96vh]"
+        className="relative w-full max-w-5xl h-[96dvh] sm:h-[95vh] bg-white dark:bg-slate-900 rounded-[28px] shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="flex items-center gap-1 px-3 sm:px-5 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 overflow-x-auto shrink-0">
+          {[
+            { id: 'vocab', label: 'Từ vựng', icon: BookOpen },
+            { id: 'hanzi', label: 'Hán tự', icon: Layers },
+            { id: 'images', label: 'Hình ảnh', icon: ImageIcon },
+            { id: 'video', label: 'Video', icon: Video },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = tab.id === 'video';
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  if (active) return;
+                  onClose();
+                  window.dispatchEvent(new CustomEvent('haochinese-word-detail-tab', {
+                    detail: { tab: tab.id }
+                  }));
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
+                  active
+                    ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm ring-1 ring-slate-200 dark:ring-slate-600'
+                    : 'text-slate-500 hover:text-slate-800 hover:bg-white/70 dark:hover:bg-slate-700/60 dark:hover:text-slate-200'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
         {/* Header matching user reference */}
         <div className="px-4 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-red-50/70 via-white to-orange-50/70 dark:from-slate-800 dark:via-slate-900 dark:to-slate-800 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">

@@ -53,6 +53,7 @@ interface TextReaderProps {
   isParagraphPlaying?: boolean;
   speechPlanSegments?: SpeechPlanSegment[];
   onSeekToTime?: (targetSec: number, initialCharIndex?: number) => void;
+  onPlaySentenceRow?: (charIndex: number) => void;
   onSetPlaybackPosition?: (targetSec: number, charIndex: number) => void;
   onInterruptParagraphSpeech?: () => void;
   savedWords?: SavedWord[];
@@ -60,6 +61,8 @@ interface TextReaderProps {
   missingWords?: Token[];
   mispronouncedWords?: string[];
   onOpenRadicalBreakdown?: (word: string) => void;
+  onCloseRadicalBreakdown?: () => void;
+  isRadicalBreakdownOpen?: boolean;
   onToggleSave?: (token: Token) => void;
   onMarkKnown?: (token: Token) => void;
   containerClassName?: string;
@@ -80,6 +83,7 @@ export default function TextReader({
   isParagraphPlaying = false,
   speechPlanSegments,
   onSeekToTime,
+  onPlaySentenceRow,
   onSetPlaybackPosition,
   onInterruptParagraphSpeech,
   savedWords = [],
@@ -87,6 +91,8 @@ export default function TextReader({
   missingWords = [],
   mispronouncedWords = [],
   onOpenRadicalBreakdown,
+  onCloseRadicalBreakdown,
+  isRadicalBreakdownOpen = false,
   onToggleSave,
   onMarkKnown,
   containerClassName = '',
@@ -142,8 +148,9 @@ export default function TextReader({
     x: number;
     top?: number;
     bottom?: number;
-    mode: 'info' | 'tools';
+    mode: 'info' | 'tools' | 'details';
   } | null>(null);
+  const [wordDetailTab, setWordDetailTab] = useState<'vocab' | 'hanzi' | 'images' | 'video'>('vocab');
   const contextMenuRef = useRef<HTMLDivElement>(null);
   const [liveWordLookups, setLiveWordLookups] = useState<Record<string, Partial<Token>>>({});
   const pendingWordLookupsRef = useRef<Set<string>>(new Set());
@@ -169,6 +176,36 @@ export default function TextReader({
   const [googleImagesWord, setGoogleImagesWord] = useState<string | null>(null);
   const [googleImagesPinyin, setGoogleImagesPinyin] = useState<string | undefined>(undefined);
   const [googleImagesTranslation, setGoogleImagesTranslation] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    const handleWordDetailTabEvent = (event: Event) => {
+      const tab = (event as CustomEvent<{ tab: 'vocab' | 'hanzi' | 'images' | 'video' }>).detail?.tab;
+      if (!tab || wordContextMenu?.mode !== 'details') return;
+
+      const detailedToken = mergeTokenWithDictionaries(
+        wordContextMenu.token,
+        savedWordsByText.get(wordContextMenu.token.text),
+        safeCustomDict[wordContextMenu.token.text],
+        liveWordLookups[wordContextMenu.token.text]
+      );
+      setWordDetailTab(tab);
+      setGoogleImagesWord(null);
+      setYouglishWord(null);
+      if (tab === 'images') {
+        setGoogleImagesWord(detailedToken.text);
+        setGoogleImagesPinyin(detailedToken.pinyin);
+        setGoogleImagesTranslation(detailedToken.translation);
+      } else if (tab === 'video') {
+        setYouglishWord(detailedToken.text);
+        setYouglishPinyin(detailedToken.pinyin);
+        setYouglishTranslation(detailedToken.translation);
+      } else if (tab === 'hanzi') {
+        onOpenRadicalBreakdown?.(detailedToken.text);
+      }
+    };
+    window.addEventListener('haochinese-word-detail-tab', handleWordDetailTabEvent);
+    return () => window.removeEventListener('haochinese-word-detail-tab', handleWordDetailTabEvent);
+  }, [wordContextMenu, savedWordsByText, safeCustomDict, liveWordLookups, onOpenRadicalBreakdown]);
 
   // Context word recording state
   const [isContextRecording, setIsContextRecording] = useState(false);
@@ -911,7 +948,7 @@ export default function TextReader({
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressTriggeredRef = useRef<boolean>(false);
 
-  const handleWordContextMenu = (e: React.MouseEvent | { currentTarget: HTMLElement | null; clientX: number; clientY: number; preventDefault?: () => void; stopPropagation?: () => void }, token: Token, mode: 'info' | 'tools' = 'info', tokenIdx?: number) => {
+  const handleWordContextMenu = (e: React.MouseEvent | { currentTarget: HTMLElement | null; clientX: number; clientY: number; preventDefault?: () => void; stopPropagation?: () => void }, token: Token, mode: 'info' | 'tools' | 'details' = 'info', tokenIdx?: number) => {
     e.preventDefault?.();
     e.stopPropagation?.();
 
@@ -1249,6 +1286,7 @@ export default function TextReader({
 
   useEffect(() => {
     const handleDocumentClick = (e: MouseEvent) => {
+      if (wordContextMenu?.mode === 'details') return;
       if (contextMenuRef.current && !contextMenuRef.current.contains(e.target as Node)) {
         contextEvalAbortRef.current?.abort();
         setWordContextMenu(null);
@@ -1261,7 +1299,7 @@ export default function TextReader({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (youglishWord || googleImagesWord) return;
+        if (youglishWord || googleImagesWord || isRadicalBreakdownOpen) return;
         e.preventDefault();
         e.stopPropagation();
         contextEvalAbortRef.current?.abort();
@@ -1274,6 +1312,7 @@ export default function TextReader({
     };
 
     const handleScrollOrWheel = (e: Event) => {
+      if (wordContextMenu?.mode === 'details') return;
       if (contextMenuRef.current && contextMenuRef.current.contains(e.target as Node)) {
         return;
       }
@@ -1300,7 +1339,7 @@ export default function TextReader({
       window.removeEventListener("wheel", handleScrollOrWheel);
       window.removeEventListener("touchmove", handleScrollOrWheel);
     };
-  }, [wordContextMenu, isContextRecording, youglishWord, googleImagesWord]);
+  }, [wordContextMenu, isContextRecording, youglishWord, googleImagesWord, isRadicalBreakdownOpen]);
 
   // Tự động căn chỉnh lại vị trí bảng tra từ sau khi render để không bao giờ tràn mép màn hình điện thoại
   useEffect(() => {
@@ -1472,6 +1511,20 @@ export default function TextReader({
     () => groupTokensIntoSentences(tokens, isSpeakerTagArr, dialogueLinePrefixMap),
     [tokens, isSpeakerTagArr, dialogueLinePrefixMap]
   );
+  const sentenceGenderArray = useMemo(() => {
+    const result: Array<'male' | 'female' | 'other'> = new Array(tokens.length).fill('other');
+    for (const group of sentenceGroups) {
+      const gender =
+        group.prefixGender ||
+        (group.speakerTokenIndices.length > 0
+          ? tokenGenderArray[group.speakerTokenIndices[0]] || 'other'
+          : 'other');
+      for (let index = group.firstTokenIndex; index <= group.lastTokenIndex; index++) {
+        if (gender === 'male' || gender === 'female') result[index] = gender;
+      }
+    }
+    return result;
+  }, [sentenceGroups, tokenGenderArray, tokens.length]);
 
   const sentenceCacheKey = useMemo(
     () => buildSentenceCacheKey(sentenceGroups.map((g) => ({ rowIndex: g.rowIndex, zhText: g.zhText }))),
@@ -1843,7 +1896,12 @@ export default function TextReader({
     : [];
 
   const activeSentenceGender: 'male' | 'female' | 'other' = activeSentenceRange
-    ? (tokenGenderArray[activeSentenceRange.start] || 'other')
+    ? (
+        tokenGenderArray[activeSentenceRange.start] !== 'other'
+          ? tokenGenderArray[activeSentenceRange.start]
+          : sentenceGenderArray.slice(activeSentenceRange.start, activeSentenceRange.end + 1)
+              .find((gender) => gender === 'male' || gender === 'female') || 'other'
+      )
     : 'other';
 
   const activeSentenceBgClass =
@@ -2209,7 +2267,10 @@ export default function TextReader({
             const hasFollowingSpeakerPunc = isSpeakerTag && index + 1 < tokens.length && Boolean(isSpeakerTagArr[index + 1]);
             const sentenceInfo = isSpeakerTag ? null : getTokenSentenceClasses(index, 'word');
             const isInActiveSentence = sentenceInfo !== null;
-            const tokenGender = tokenGenderArray[index] || 'other';
+            const tokenGender =
+              tokenGenderArray[index] !== 'other'
+                ? tokenGenderArray[index]
+                : sentenceGenderArray[index] || 'other';
             const isSelected = selectedToken?.text === token.text || wordContextMenu?.token.text === token.text;
             const isMispronounced = token.type === 'word' && safeMispronouncedWords.some(w => typeof w === 'string' && w.length > 0 && (token.text.includes(w) || w.includes(token.text)));
             const isKaraokeHighlighted = index === highlightedTokenIndex || index === activeSpeakingTokenIndex;
@@ -2318,13 +2379,6 @@ export default function TextReader({
                       }
                       if (wordContextMenu?.token.text === token.text && wordContextMenu.mode === 'info') {
                         setWordContextMenu(null);
-                        lineSpeechSessionRef.current++;
-                        setLineSpeakingRowIndex(null);
-                        setSelectionSpeakingCharIndex(null);
-                        setActiveSpeakingTokenIndex(index);
-                        speakMandarin(token.text).finally(() => {
-                          setActiveSpeakingTokenIndex(prev => (prev === index ? null : prev));
-                        });
                       } else {
                         handleWordContextMenu(e, token, 'info', index);
                       }
@@ -2379,7 +2433,7 @@ export default function TextReader({
                       {chars.map((char, charIdx) => {
                         const charPy = pinyinParts[charIdx] || '';
                         const isParagraphSpoken = index === highlightedTokenIndex;
-                        const selectedGreenClass = "text-[#16b84a] dark:text-green-400";
+                        const selectedGreenClass = getGenderAccentTextClass(tokenGender);
                         return (
                           <div
                             key={charIdx}
@@ -2535,7 +2589,9 @@ export default function TextReader({
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              if (onSeekToTime) {
+                              if (onPlaySentenceRow) {
+                                onPlaySentenceRow(rowContentCharIndex);
+                              } else if (onSeekToTime) {
                                 onSeekToTime(rowStartSec, rowContentCharIndex);
                               } else {
                                 handleSpeakDialogueRow(group, rowGender);
@@ -2568,7 +2624,11 @@ export default function TextReader({
                             onBlur={hideTimeHint}
                             onClick={(e) => {
                               e.stopPropagation();
-                              handleSpeakDialogueRow(group, rowGender);
+                              if (onPlaySentenceRow) {
+                                onPlaySentenceRow(rowContentCharIndex);
+                              } else {
+                                handleSpeakDialogueRow(group, rowGender);
+                              }
                             }}
                             onMouseDown={(e) => e.stopPropagation()}
                             onMouseUp={(e) => e.stopPropagation()}
@@ -2645,7 +2705,176 @@ export default function TextReader({
             top={wordContextMenu.top}
             bottom={wordContextMenu.bottom}
             onClose={() => setWordContextMenu(null)}
+            onOpenTools={() => {
+              setWordContextMenu((current) =>
+                current ? { ...current, mode: 'details' } : current
+              );
+              setWordDetailTab('vocab');
+            }}
           />
+        );
+      })()}
+
+      {wordContextMenu && wordContextMenu.mode === 'details' && !googleImagesWord && !youglishWord && !isRadicalBreakdownOpen && (() => {
+        const detailedToken = mergeTokenWithDictionaries(
+          wordContextMenu.token,
+          savedWordsByText.get(wordContextMenu.token.text),
+          safeCustomDict[wordContextMenu.token.text],
+          liveWordLookups[wordContextMenu.token.text]
+        );
+        const tabs = [
+          { id: 'vocab' as const, label: 'Từ vựng', icon: BookOpen },
+          { id: 'hanzi' as const, label: 'Hán tự', icon: Layers },
+          { id: 'images' as const, label: 'Hình ảnh', icon: ImageIcon },
+          { id: 'video' as const, label: 'Video', icon: Video },
+        ];
+        return (
+          <>
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-900/60 backdrop-blur-sm"
+            onClick={() => setWordContextMenu(null)}
+          >
+            <div
+              className="w-full max-w-5xl h-[96dvh] sm:h-[95vh] overflow-hidden rounded-[28px] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-2xl flex flex-col word-popover-enter"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex items-center gap-1 px-3 sm:px-5 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 overflow-x-auto">
+                {tabs.map((tab) => {
+                  const Icon = tab.icon;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        setGoogleImagesWord(null);
+                        setYouglishWord(null);
+                        onCloseRadicalBreakdown?.();
+                        setWordDetailTab(tab.id);
+                        if (tab.id === 'hanzi') {
+                          onOpenRadicalBreakdown?.(detailedToken.text);
+                        }
+                        if (tab.id === 'images') {
+                          setGoogleImagesWord(detailedToken.text);
+                          setGoogleImagesPinyin(detailedToken.pinyin);
+                          setGoogleImagesTranslation(detailedToken.translation);
+                        }
+                        if (tab.id === 'video') {
+                          setYouglishWord(detailedToken.text);
+                          setYouglishPinyin(detailedToken.pinyin);
+                          setYouglishTranslation(detailedToken.translation);
+                        }
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
+                        wordDetailTab === tab.id
+                          ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm ring-1 ring-slate-200 dark:ring-slate-600'
+                          : 'text-slate-500 hover:text-slate-800 hover:bg-white/70 dark:hover:bg-slate-700/60 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                      {tab.label}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setWordContextMenu(null)}
+                  className="ml-auto p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-white dark:hover:bg-slate-700 dark:hover:text-white transition-colors"
+                  title="Đóng"
+                  aria-label="Đóng"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-7">
+                {wordDetailTab === 'vocab' && (
+                  <div className="flex flex-col items-center text-center">
+                    <div
+                      className="text-5xl sm:text-6xl font-bold text-slate-900 dark:text-white"
+                      style={{ fontFamily: '"DFKAI-SB", "KaiTi", serif' }}
+                    >
+                      {detailedToken.text}
+                    </div>
+                    <div className="mt-3 text-lg font-mono font-semibold text-blue-600 dark:text-blue-400">
+                      {detailedToken.pinyin || wordContextMenu.token.pinyin}
+                    </div>
+                    <div className="mt-2 text-lg font-bold text-slate-800 dark:text-slate-100">
+                      {detailedToken.translation || wordContextMenu.token.translation || '(Chưa có nghĩa)'}
+                    </div>
+                    <div className="mt-3 flex items-center justify-center gap-2 text-sm font-semibold">
+                      {detailedToken.partOfSpeech && <span className="text-amber-600">{detailedToken.partOfSpeech}</span>}
+                      {detailedToken.partOfSpeech && detailedToken.hskLevel && <span className="text-slate-300">•</span>}
+                      {detailedToken.hskLevel && <span className="text-indigo-600 dark:text-indigo-400">{detailedToken.hskLevel}</span>}
+                    </div>
+                    <div className="mt-6 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => speakMandarin(detailedToken.text)}
+                        className="px-4 py-2 rounded-xl bg-blue-50 text-blue-600 font-semibold inline-flex items-center gap-2"
+                      >
+                        <Volume2 className="w-4 h-4" /> Nghe phát âm
+                      </button>
+                      {onToggleSave && (
+                        <button
+                          type="button"
+                          onClick={() => onToggleSave(detailedToken)}
+                          className="px-4 py-2 rounded-xl bg-pink-50 text-pink-600 font-semibold inline-flex items-center gap-2"
+                        >
+                          <Heart className="w-4 h-4" /> {savedWordsByText.has(detailedToken.text) ? 'Bỏ lưu' : 'Lưu từ'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {wordDetailTab === 'hanzi' && (
+                  <div className="flex flex-col items-center text-center">
+                    <Layers className="w-14 h-14 text-emerald-500" />
+                    <p className="mt-3 text-slate-600 dark:text-slate-300">
+                      Đang mở bộ thủ và bảng tập viết cho “{detailedToken.text}”...
+                    </p>
+                  </div>
+                )}
+
+                {wordDetailTab === 'images' && (
+                  <div className="flex flex-col items-center text-center py-8">
+                    <ImageIcon className="w-16 h-16 text-amber-500" />
+                    <p className="mt-4 text-slate-600 dark:text-slate-300">Xem hình ảnh minh họa cho “{detailedToken.text}”.</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGoogleImagesWord(detailedToken.text);
+                        setGoogleImagesPinyin(detailedToken.pinyin);
+                        setGoogleImagesTranslation(detailedToken.translation);
+                      }}
+                      className="mt-5 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold inline-flex items-center gap-2"
+                    >
+                      <ImageIcon className="w-4 h-4" /> Mở thư viện hình ảnh
+                    </button>
+                  </div>
+                )}
+
+                {wordDetailTab === 'video' && (
+                  <div className="flex flex-col items-center text-center py-8">
+                    <Video className="w-16 h-16 text-purple-500" />
+                    <p className="mt-4 text-slate-600 dark:text-slate-300">Xem “{detailedToken.text}” trong video ngữ cảnh thực tế.</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setYouglishWord(detailedToken.text);
+                        setYouglishPinyin(detailedToken.pinyin);
+                        setYouglishTranslation(detailedToken.translation);
+                      }}
+                      className="mt-5 px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-semibold inline-flex items-center gap-2"
+                    >
+                      <Video className="w-4 h-4" /> Mở video ngữ cảnh
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+          </>
         );
       })()}
 
@@ -2678,7 +2907,41 @@ export default function TextReader({
               liveWordLookups[wordContextMenu.token.text]
             );
             return (
-          <div className="flex items-center justify-center gap-1 sm:gap-1.5 w-full">
+          <div className="relative flex flex-col gap-2 w-full">
+            <button
+              onClick={() => setWordContextMenu(null)}
+              className="absolute top-0 right-0 z-10 p-1.5 sm:p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              title="Đóng"
+              aria-label="Đóng menu từ"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <div className="text-center px-7 pb-2 border-b border-slate-100 dark:border-slate-800">
+              <div className="text-sm font-mono font-semibold text-blue-600 dark:text-blue-400">
+                {syncedMenuToken.pinyin || wordContextMenu.token.pinyin || wordContextMenu.token.text}
+              </div>
+              <div className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
+                {syncedMenuToken.translation || wordContextMenu.token.translation || "(Chưa có nghĩa)"}
+              </div>
+              {(syncedMenuToken.partOfSpeech || syncedMenuToken.hskLevel) && (
+                <div className="mt-1.5 flex items-center justify-center gap-2 text-xs font-semibold">
+                  {syncedMenuToken.partOfSpeech && (
+                    <span className="text-amber-600 dark:text-amber-400">
+                      {syncedMenuToken.partOfSpeech}
+                    </span>
+                  )}
+                  {syncedMenuToken.partOfSpeech && syncedMenuToken.hskLevel && (
+                    <span className="text-slate-300 dark:text-slate-600">•</span>
+                  )}
+                  {syncedMenuToken.hskLevel && (
+                    <span className="text-indigo-600 dark:text-indigo-400">
+                      {syncedMenuToken.hskLevel}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+            <div className="flex items-center justify-center gap-1 sm:gap-1.5 w-full">
             {/* 1. Phát âm (Volume2 - Màu xanh dương) */}
             <button
               onClick={() => {
@@ -2793,14 +3056,7 @@ export default function TextReader({
               );
             })()}
 
-            {/* Close button */}
-            <button
-              onClick={() => setWordContextMenu(null)}
-              className="p-1.5 sm:p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer ml-0.5"
-              title="Đóng"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            </div>
           </div>
             );
           })()}
@@ -2841,7 +3097,10 @@ export default function TextReader({
       {/* YouGlish Video Modal */}
       <YouglishModal
         isOpen={!!youglishWord}
-        onClose={() => setYouglishWord(null)}
+        onClose={() => {
+          setYouglishWord(null);
+          setWordDetailTab('vocab');
+        }}
         initialWord={youglishWord || ""}
         pinyin={youglishPinyin}
         translation={youglishTranslation}
@@ -2850,7 +3109,10 @@ export default function TextReader({
       {/* Google Images Modal */}
       <GoogleImagesModal
         isOpen={!!googleImagesWord}
-        onClose={() => setGoogleImagesWord(null)}
+        onClose={() => {
+          setGoogleImagesWord(null);
+          setWordDetailTab('vocab');
+        }}
         initialWord={googleImagesWord || ""}
         pinyin={googleImagesPinyin}
         translation={googleImagesTranslation}

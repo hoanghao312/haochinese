@@ -159,13 +159,19 @@ export default function SavedLessonsList({
 
   const handleSubmitStoryGeneration = async (options: StoryGenerationOptions) => {
     if (!storyModalTarget || isGeneratingStory) return;
+    const targetFolder = folders.find((folder) => folder.id === options.saveFolderId);
+    const targetFolderId = targetFolder?.id || storyModalTarget.folderId;
+    const targetFolderName =
+      getFolderPath(folders, targetFolderId) ||
+      targetFolder?.name ||
+      storyModalTarget.folderName;
 
     const { prompt, error, useFreeChat } = buildStoryPrompt({
       savedWords,
       folders,
       options,
       structuredLessonOutput: true,
-      targetFolderName: storyModalTarget.folderName,
+      targetFolderName,
     });
 
     if (error || !prompt) {
@@ -193,14 +199,12 @@ export default function SavedLessonsList({
 
       if (controller.signal.aborted) return;
 
-      const parsedLessons = parseGeneratedLessons(rawText, options.count, storyModalTarget.folderName);
+      const parsedLessons = parseGeneratedLessons(rawText, options.count, targetFolderName);
       if (parsedLessons.length === 0) {
         setStoryError('AI không trả về câu chuyện tiếng Trung hợp lệ. Vui lòng thử lại.');
         return;
       }
 
-      const targetFolderId = storyModalTarget.folderId;
-      const targetFolderName = storyModalTarget.folderName;
       const lessonsToSave = parsedLessons.map((item) => ({
         title: item.title,
         text: item.text,
@@ -729,6 +733,7 @@ export default function SavedLessonsList({
         folders={folders}
         initialFilterType={storyModalTarget?.initialFilterType || 'folder'}
         initialFolderId={storyModalTarget?.initialFolderId || ''}
+        targetSaveFolderId={storyModalTarget?.folderId || ''}
         targetSaveFolderName={storyModalTarget?.folderName || null}
         allowTopicMode
         isGenerating={isGeneratingStory}

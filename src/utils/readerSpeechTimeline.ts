@@ -320,6 +320,7 @@ export interface ReaderSentenceTimelineEntry {
   rowStartCharIndex: number;
   firstContentCharIndex: number;
   lastCharEndIndex: number;
+  gender: 'male' | 'female' | 'other';
 }
 
 export function buildReaderSentenceTimeline(
@@ -331,6 +332,7 @@ export function buildReaderSentenceTimeline(
     tokenIndices,
     isSpeakerTagArr,
     dialogueLinePrefixMap,
+    tokenGenderArray,
   } = computeDialogueTokenMetadata(tokens);
 
   const sentenceGroups = groupTokensIntoSentences(
@@ -366,6 +368,11 @@ export function buildReaderSentenceTimeline(
       rowStartCharIndex,
       firstContentCharIndex,
       lastCharEndIndex,
+      gender:
+        group.prefixGender ||
+        (group.speakerTokenIndices.length > 0
+          ? tokenGenderArray[group.speakerTokenIndices[0]] || 'other'
+          : 'other'),
     });
   }
   return entries;

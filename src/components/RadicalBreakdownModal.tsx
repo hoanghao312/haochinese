@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import HanziWriter from 'hanzi-writer';
-import { X, RotateCcw, Volume2, Play, Pause, Edit3, Sparkles, BookOpen, Layers, Search, Check, ChevronRight, Lightbulb, Video, Image as ImageIcon, Loader2, Eye } from 'lucide-react';
+import { X, RotateCcw, Volume2, Play, Pause, Edit3, Sparkles, Check, ChevronRight, Lightbulb, Video, Image as ImageIcon, Loader2, Eye, BookOpen, Layers } from 'lucide-react';
 import { speakMandarin } from '../utils/speech';
 import { PRECOMPUTED_CHARACTERS, CharacterDecomposition, WordDecompositionResult, decomposeWordInstantly } from '../data/hanziDecompositions';
 import { pinyin as getPinyinPro } from 'pinyin-pro';
@@ -12,7 +12,6 @@ interface RadicalBreakdownModalProps {
   onClose: () => void;
   initialWord?: string;
   lessonWords?: string[]; // Quick list of Chinese words from the current lesson
-  hideLessonWords?: boolean; // When opened from vocabulary, hide the "Từ đã tô đen" row
 }
 
 // Memory cache for HanziWriter stroke data for ultra-fast 0ms rendering
@@ -155,11 +154,9 @@ export default function RadicalBreakdownModal({
   isOpen,
   onClose,
   initialWord = "是",
-  lessonWords = [],
-  hideLessonWords = false
+  lessonWords = []
 }: RadicalBreakdownModalProps) {
   const [currentWord, setCurrentWord] = useState<string>(initialWord);
-  const [searchInput, setSearchInput] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [loadError, setLoadError] = useState<boolean>(false);
   const [showYouglish, setShowYouglish] = useState<boolean>(false);
@@ -427,10 +424,9 @@ export default function RadicalBreakdownModal({
         showCharacter: true,
         strokeAnimationSpeed: animationSpeed,
         delayBetweenStrokes: 120,
-        // EXACT COLOR SCHEME AS IN USER'S IMAGE:
-        // Radical strokes in RED (#dc2626), remaining component in NAVY BLUE (#1e3a8a)!
-        radicalColor: '#dc2626',
-        strokeColor: '#1e3a8a',
+        // Bộ thủ chính là hồng; phần còn lại là xanh dương.
+        radicalColor: '#ec4899',
+        strokeColor: '#2563eb',
         outlineColor: '#94a3b8', // Nét mờ xám mềm mại, rõ nét chuẩn xác như ảnh mẫu
         drawingColor: '#2563eb',
         highlightColor: '#f59e0b',
@@ -630,14 +626,6 @@ export default function RadicalBreakdownModal({
     speakMandarin(word);
   };
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchInput.trim()) {
-      handleSelectWord(searchInput.trim());
-      setSearchInput("");
-    }
-  };
-
   if (!isOpen) return null;
 
   return (
@@ -646,76 +634,51 @@ export default function RadicalBreakdownModal({
       onClick={onClose}
     >
       <div 
-        className="bg-white dark:bg-slate-900 rounded-[28px] shadow-2xl border border-slate-100 dark:border-slate-800 w-full max-w-5xl max-h-[96dvh] sm:max-h-[95vh] flex flex-col overflow-hidden"
+        className="bg-white dark:bg-slate-900 rounded-[28px] shadow-2xl border border-slate-100 dark:border-slate-800 w-full max-w-5xl h-[96dvh] sm:h-[95vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="flex items-center sm:justify-between gap-2 sm:gap-3 px-3 sm:px-6 py-2.5 sm:py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 shrink-0">
-          <div className="flex items-center justify-between gap-2 min-w-0 max-sm:contents">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-rose-500 to-red-600 flex items-center justify-center text-white shadow-md shadow-rose-500/20 shrink-0">
-              <Layers className="w-4 h-4 sm:w-5 sm:h-5" />
+        <div className="relative z-10 flex items-center gap-1 px-3 sm:px-5 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 overflow-x-auto overflow-y-visible shrink-0 isolate">
+            <div className="flex items-center gap-1 min-w-0 shrink-0">
+              {[
+                { id: 'vocab', label: 'Từ vựng', icon: BookOpen },
+                { id: 'hanzi', label: 'Hán tự', icon: Layers },
+                { id: 'images', label: 'Hình ảnh', icon: ImageIcon },
+                { id: 'video', label: 'Video', icon: Video },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const active = tab.id === 'hanzi';
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      if (active) return;
+                      onClose();
+                      window.dispatchEvent(new CustomEvent('haochinese-word-detail-tab', {
+                        detail: { tab: tab.id }
+                      }));
+                    }}
+                    className={`relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
+                      active
+                        ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm ring-1 ring-slate-200 dark:ring-slate-600'
+                        : 'text-slate-500 hover:text-slate-800 hover:bg-white/70 dark:hover:bg-slate-700/60 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    <span className="hidden min-[430px]:inline">{tab.label}</span>
+                  </button>
+                );
+              })}
             </div>
-
             <button
               onClick={onClose}
-              className="sm:hidden max-sm:order-last p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
+              className="ml-auto p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
               title="Đóng"
             >
               <X className="w-5 h-5" />
             </button>
-          </div>
-
-          <div className="flex items-center gap-2 max-sm:flex-1 max-sm:min-w-0">
-            <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5 flex-1 min-w-0 sm:flex-none">
-              <div className="relative flex-1 min-w-0 sm:flex-none">
-                <input
-                  type="text"
-                  placeholder="Nhập từ/chữ Hán..."
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  className="w-full sm:w-44 px-3 py-2 sm:py-1.5 pl-8 text-base sm:text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
-                />
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              </div>
-              <button
-                type="submit"
-                className="px-3 py-2 sm:py-1.5 text-xs font-semibold rounded-xl bg-slate-800 text-white hover:bg-slate-900 transition shrink-0"
-              >
-                Tra
-              </button>
-            </form>
-
-            <button
-              onClick={onClose}
-              className="hidden sm:block p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-              title="Đóng"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
         </div>
-
-        {/* Quick Lesson Words Strip (Only show when not hidden and has highlighted words) */}
-        {!hideLessonWords && filteredLessonWords.length > 0 && (
-          <div className="px-5 py-2 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden shrink-0">
-            <span className="text-xs font-bold text-slate-400 shrink-0 flex items-center gap-1">
-              <BookOpen className="w-3.5 h-3.5" /> Từ đã tô đen:
-            </span>
-            {filteredLessonWords.map((word, idx) => (
-              <button
-                key={idx}
-                onClick={() => handleSelectWord(word)}
-                className={`px-2.5 py-0.5 rounded-lg text-xs font-bold transition shrink-0 ${
-                  currentWord === word
-                    ? "bg-rose-600 text-white shadow-sm"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-600"
-                }`}
-              >
-                {word}
-              </button>
-            ))}
-          </div>
-        )}
 
         {/* Modal Content Body */}
         <div className="flex-1 overflow-y-auto custom-scrollbar p-3.5 sm:p-5 space-y-3.5 sm:space-y-4">
@@ -947,13 +910,13 @@ export default function RadicalBreakdownModal({
               {/* Color Legend below Mizi-ge Card */}
               <div className="flex items-center justify-center gap-3.5 mt-2 text-xs font-semibold">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#dc2626] shadow-sm inline-block" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-pink-500 shadow-sm inline-block" />
                   <span className="text-slate-600 dark:text-slate-300 text-[11px] sm:text-xs">
-                    Bộ thủ chính: <b className="text-rose-600">{activeCharData?.mainRadical || (isCurrentCharLoading ? "..." : "Đỏ")}</b>
+                    Bộ thủ chính:                     <b className="text-pink-600">{activeCharData?.mainRadical || (isCurrentCharLoading ? "..." : "Hồng")}</b>
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#1e3a8a] shadow-sm inline-block" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-blue-600 shadow-sm inline-block" />
                   <span className="text-slate-600 dark:text-slate-300 text-[11px] sm:text-xs">
                     Thành phần còn lại
                   </span>
@@ -980,7 +943,7 @@ export default function RadicalBreakdownModal({
               ) : activeCharData?.components && activeCharData.components.length > 0 ? (
                 <div className="flex flex-col gap-2">
                   {activeCharData.components.map((comp, cIdx) => {
-                    const isMainRadical = comp.color === '#dc2626' || comp.component === activeCharData.mainRadical;
+                    const isMainRadical = comp.component === activeCharData.mainRadical;
                     const isSpeakingThis = speakingComp === comp.component;
                     return (
                       <div
@@ -988,12 +951,12 @@ export default function RadicalBreakdownModal({
                         onClick={() => handleSpeakComponent(comp)}
                         className={`p-3 sm:p-3.5 rounded-2xl border transition-all cursor-pointer select-none group relative bg-[#f8f9fa] dark:bg-slate-800/80 active:scale-[0.99] ${
                           isMainRadical
-                            ? "border-red-200/90 dark:border-red-900/50 hover:border-red-300 dark:hover:border-red-700 hover:bg-red-50/50 dark:hover:bg-red-950/20 shadow-2xs"
+                            ? "border-pink-200/90 dark:border-pink-900/50 hover:border-pink-300 dark:hover:border-pink-700 hover:bg-pink-50/50 dark:hover:bg-pink-950/20 shadow-2xs"
                             : "border-blue-200/90 dark:border-blue-900/50 hover:border-blue-300 dark:hover:border-blue-700 hover:bg-blue-50/50 dark:hover:bg-blue-950/20 shadow-2xs"
                         } ${
                           isSpeakingThis
                             ? (isMainRadical
-                                ? "ring-2 ring-red-500 border-red-500 shadow-sm"
+                                ? "ring-2 ring-pink-500 border-pink-500 shadow-sm"
                                 : "ring-2 ring-blue-600 border-blue-600 shadow-sm")
                             : "hover:shadow-xs"
                         }`}
@@ -1003,7 +966,7 @@ export default function RadicalBreakdownModal({
                           {/* Radical Glyph Badge lớn, nổi bật */}
                           <div
                             className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center text-xl sm:text-2xl font-bold text-white shadow-sm shrink-0 transition-transform group-hover:scale-105 ${
-                              isMainRadical ? "bg-[#dc2626]" : "bg-[#1e3a8a]"
+                              isMainRadical ? "bg-pink-500" : "bg-blue-600"
                             } ${isSpeakingThis ? "animate-pulse ring-2 ring-white" : ""}`}
                           >
                             {comp.component}
@@ -1013,7 +976,7 @@ export default function RadicalBreakdownModal({
                           <div className="flex-1 min-w-0">
                             {/* Hàng 1: Tên bộ thủ + Huy hiệu phân loại + Nút loa */}
                             <div className="flex items-center justify-between gap-2">
-                              <h5 className={`text-[14px] sm:text-[15px] font-bold truncate ${isMainRadical ? "text-red-950 dark:text-red-100" : "text-blue-950 dark:text-blue-100"}`}>
+                              <h5 className={`text-[14px] sm:text-[15px] font-bold truncate ${isMainRadical ? "text-pink-950 dark:text-pink-100" : "text-blue-950 dark:text-blue-100"}`}>
                                 {comp.name}
                               </h5>
 
@@ -1021,7 +984,7 @@ export default function RadicalBreakdownModal({
                                 <span
                                   className={`text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${
                                     isMainRadical
-                                      ? "bg-red-100 dark:bg-red-900/60 text-red-800 dark:text-red-200"
+                                      ? "bg-pink-100 dark:bg-pink-900/60 text-pink-800 dark:text-pink-200"
                                       : "bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-200"
                                   }`}
                                 >

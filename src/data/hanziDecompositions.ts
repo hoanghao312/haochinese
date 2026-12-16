@@ -6,7 +6,7 @@ export interface HanziComponent {
   name: string;
   hanviet?: string;
   pinyin?: string;
-  color: string; // '#dc2626' (Red for main radical) or '#1e3a8a' (Navy for other parts)
+  color: string; // '#ec4899' (Red for main radical) or '#2563eb' (Navy for other parts)
   meaning: string;
   role: string;
   strokes?: number;
@@ -182,7 +182,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Nữ (Phụ nữ, người mẹ)",
         hanviet: "NỮ",
         pinyin: "nǚ",
-        color: "#dc2626", // ĐỎ - Bộ thủ chính bên trái
+        color: "#ec4899", // ĐỎ - Bộ thủ chính bên trái
         meaning: "Người phụ nữ, người mẹ giàu lòng yêu thương",
         role: "Bộ thủ chính biểu ý (Nằm bên trái, 3 nét)",
         strokes: 3
@@ -192,7 +192,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Chữ Tử (Đứa con)",
         hanviet: "TỬ",
         pinyin: "zǐ",
-        color: "#1e3a8a", // XANH NAVY - Thành phần bên phải
+        color: "#2563eb", // XANH NAVY - Thành phần bên phải
         meaning: "Đứa con thơ bé bỏng, tương lai",
         role: "Thành phần kết hợp (Nằm bên phải, 3 nét)",
         strokes: 3
@@ -219,7 +219,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Sơn (Ngọn núi)",
         hanviet: "SƠN",
         pinyin: "shān",
-        color: "#dc2626", // ĐỎ - Bộ thủ chính ở trên giống trong nét vẽ
+        color: "#ec4899", // ĐỎ - Bộ thủ chính ở trên giống trong nét vẽ
         meaning: "Ngọn núi cao sừng sững",
         role: "Bộ thủ chính (Nằm ở phía trên, 3 nét)",
         strokes: 3
@@ -229,7 +229,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Tịch (Chiều tà, đêm trăng)",
         hanviet: "TỊCH",
         pinyin: "xī",
-        color: "#1e3a8a", // XANH NAVY - Thành phần ở dưới giống trong nét vẽ
+        color: "#2563eb", // XANH NAVY - Thành phần ở dưới giống trong nét vẽ
         meaning: "Chiều tối, ánh trăng khuyết, thời gian trôi qua",
         role: "Thành phần biểu ý (Nằm ở phía dưới, 3 nét)",
         strokes: 3
@@ -256,7 +256,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Nhật (日)",
         hanviet: "NHẬT",
         pinyin: "rì",
-        color: "#dc2626", // RED like in the user's image!
+        color: "#ec4899", // RED like in the user's image!
         meaning: "Mặt trời, ban ngày, ánh sáng quang minh",
         role: "Bộ thủ chính biểu ý (Nằm phần trên, 4 nét)",
         strokes: 4
@@ -266,7 +266,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Chân / Hạ bộ (疋/正)",
         hanviet: "THẤT / CHÍNH",
         pinyin: "pǐ / zhèng",
-        color: "#1e3a8a", // NAVY BLUE like in the user's image!
+        color: "#2563eb", // NAVY BLUE like in the user's image!
         meaning: "Bước chân ngay ngắn, đứng thẳng, không xiêu vẹo",
         role: "Thành phần kết hợp (Nằm phần dưới, 5 nét)",
         strokes: 5
@@ -293,7 +293,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Ngôn (Lời nói)",
         hanviet: "NGÔN",
         pinyin: "yán",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Lời nói, ngôn ngữ chân thành",
         role: "Bộ thủ chính biểu ý (Nằm bên trái, 2 nét)",
         strokes: 2
@@ -303,7 +303,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Nhân (Con người)",
         hanviet: "NHÂN",
         pinyin: "rén",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Con người, nhân cách",
         role: "Thành phần kết hợp (Nằm bên phải, 2 nét)",
         strokes: 2
@@ -330,7 +330,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Ngôn (Lời nói)",
         hanviet: "NGÔN",
         pinyin: "yán",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Lời nói, giao tiếp cởi mở",
         role: "Bộ thủ chính biểu ý (Nằm bên trái, 2 nét)",
         strokes: 2
@@ -340,7 +340,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Chữ Chỉ (Chỉ vẻn vẹn)",
         hanviet: "CHỈ",
         pinyin: "zhǐ",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Chỉ, chỉ có, ngắn gọn",
         role: "Thành phần kết hợp (Nằm bên phải, 5 nét)",
         strokes: 5
@@ -367,7 +367,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Tâm (心)",
         hanviet: "TÂM",
         pinyin: "xīn",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Trái tim, tâm trí, suy tư, tình cảm",
         role: "Bộ thủ chính biểu ý (Nằm ở dưới)",
         strokes: 4
@@ -377,7 +377,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Chữ Tương (相 = 木 + 目)",
         hanviet: "TƯƠNG",
         pinyin: "xiāng",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Nhìn nhau, xem xét, hình tướng (Cây 木 + Mắt 目)",
         role: "Thành phần biểu âm & ý (Nằm ở trên)",
         strokes: 9
@@ -404,7 +404,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Nhân đứng (亻)",
         hanviet: "NHÂN",
         pinyin: "rén",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Con người, người đối diện",
         role: "Bộ thủ chính biểu ý (Bên trái, 2 nét)",
         strokes: 2
@@ -414,7 +414,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Chữ Nhĩ (尔)",
         hanviet: "NHĨ",
         pinyin: "ěr",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Người ấy, ngươi, ấy vậy",
         role: "Thành phần biểu âm (Bên phải, 5 nét)",
         strokes: 5
@@ -441,7 +441,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Tử (子)",
         hanviet: "TỬ",
         pinyin: "zǐ",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Đứa trẻ, đứa con",
         role: "Bộ thủ chính biểu ý (Phần dưới, 3 nét)",
         strokes: 3
@@ -451,7 +451,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Đầu tiếu & Mái che (⺍ + 冖)",
         hanviet: "TIẾU MỊCH",
         pinyin: "xiào mì",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Ánh sáng tri thức phía trên mái trường che chở",
         role: "Phần trên (5 nét)",
         strokes: 5
@@ -478,7 +478,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Nét gập bao (𠃌)",
         hanviet: "KHUNG",
         pinyin: "gōu",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Khung vòm chuyển động",
         role: "Bộ thủ / Nét chính (1 nét)",
         strokes: 1
@@ -488,7 +488,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Băng (冫)",
         hanviet: "BĂNG",
         pinyin: "bīng",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Hai chiếc lông vũ chim non bay lượn",
         role: "Thành phần bên trong (2 nét)",
         strokes: 2
@@ -515,7 +515,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Ngôn (讠)",
         hanviet: "NGÔN",
         pinyin: "yán",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Lời nói, ngôn từ",
         role: "Bộ thủ chính biểu ý (Bên trái, 2 nét)",
         strokes: 2
@@ -525,7 +525,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Chữ Ngô (吾 = 五 + 口)",
         hanviet: "NGÔ",
         pinyin: "wú",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Bản thân tôi, ta, lời nói từ miệng (Khẩu 口) tôi",
         role: "Thành phần biểu âm & ý (Bên phải, 7 nét)",
         strokes: 7
@@ -552,7 +552,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Ba chấm Thủy (氵)",
         hanviet: "THỦY",
         pinyin: "shuǐ",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Nước, dòng sông Hán",
         role: "Bộ thủ chính biểu ý (Bên trái, 3 nét)",
         strokes: 3
@@ -562,7 +562,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Hựu (又)",
         hanviet: "HỰU",
         pinyin: "yòu",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Bàn tay phải, cần cù lao động",
         role: "Thành phần kết hợp (Bên phải, 2 nét)",
         strokes: 2
@@ -589,7 +589,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Nhật (日)",
         hanviet: "NHẬT",
         pinyin: "rì",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Mặt trời, ánh sáng ban ngày",
         role: "Bộ thủ chính biểu ý (Bên trái, 4 nét)",
         strokes: 4
@@ -599,7 +599,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Nguyệt (月)",
         hanviet: "NGUYỆT",
         pinyin: "yuè",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Mặt trăng, ánh sáng ban đêm",
         role: "Thành phần biểu ý kết hợp (Bên phải, 4 nét)",
         strokes: 4
@@ -626,7 +626,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Nhân đứng (亻)",
         hanviet: "NHÂN",
         pinyin: "rén",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Con người lao động",
         role: "Bộ thủ chính biểu ý (Bên trái, 2 nét)",
         strokes: 2
@@ -636,7 +636,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Mộc (木)",
         hanviet: "MỘC",
         pinyin: "mù",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Cây cối rợp bóng râm",
         role: "Thành phần biểu ý kết hợp (Bên phải, 4 nét)",
         strokes: 4
@@ -663,7 +663,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Khẩu (口)",
         hanviet: "KHẨU",
         pinyin: "kǒu",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Cái miệng phát ra âm thanh",
         role: "Bộ thủ chính biểu ý (Bên trái, 3 nét)",
         strokes: 3
@@ -673,7 +673,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Cân (斤)",
         hanviet: "CÂN",
         pinyin: "jīn",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Cái búa, cái rìu gõ âm vang",
         role: "Thành phần biểu âm & ý (Bên phải, 4 nét)",
         strokes: 4
@@ -700,7 +700,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Ngôn (讠)",
         hanviet: "NGÔN",
         pinyin: "yán",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Lời nói, ngôn ngữ",
         role: "Bộ thủ chính biểu ý (Bên trái, 2 nét)",
         strokes: 2
@@ -710,7 +710,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Chữ Đoái (兑)",
         hanviet: "ĐOÁI",
         pinyin: "duì",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Vui vẻ, hân hoan, giải tỏa",
         role: "Thành phần biểu âm & ý (Bên phải, 7 nét)",
         strokes: 7
@@ -737,7 +737,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Ngôn (讠)",
         hanviet: "NGÔN",
         pinyin: "yán",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Lời nói, đọc thành tiếng",
         role: "Bộ thủ chính biểu ý (Bên trái, 2 nét)",
         strokes: 2
@@ -747,7 +747,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Chữ Mại (卖)",
         hanviet: "MẠI",
         pinyin: "mài",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Giao thương, sổ sách buôn bán",
         role: "Thành phần biểu âm (Bên phải, 8 nét)",
         strokes: 8
@@ -774,7 +774,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Mịch (冖)",
         hanviet: "MỊCH",
         pinyin: "mì",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Mái phòng, bàn viết che phủ",
         role: "Bộ thủ chính biểu ý (Phần trên, 2 nét)",
         strokes: 2
@@ -784,7 +784,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Chữ Dữ (与)",
         hanviet: "DỮ",
         pinyin: "yǔ",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Trao cho, nét vẽ uốn lượn",
         role: "Thành phần kết hợp (Phần dưới, 3 nét)",
         strokes: 3
@@ -811,7 +811,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Lão đầu (耂)",
         hanviet: "LÃO",
         pinyin: "lǎo",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Cụ già tóc bạc, người từng trải",
         role: "Bộ thủ chính biểu ý (Phần trên, 4 nét)",
         strokes: 4
@@ -821,7 +821,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Cái gậy chống (匕)",
         hanviet: "CHỦY",
         pinyin: "bǐ",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Chiếc gậy chống đỡ bước chân",
         role: "Thành phần kết hợp (Phần dưới, 2 nét)",
         strokes: 2
@@ -848,7 +848,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Cân (巾)",
         hanviet: "CÂN",
         pinyin: "jīn",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Khăn lễ, cờ dẫn đường của kẻ sĩ",
         role: "Bộ thủ chính biểu ý (Bên phải, 3 nét)",
         strokes: 3
@@ -858,7 +858,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Đôi chân & Sườn đồi",
         hanviet: "ĐÔI",
         pinyin: "duī",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Gò đất cao chỉ lối cho đoàn người",
         role: "Thành phần biểu ý kết hợp (Bên trái, 3 nét)",
         strokes: 3
@@ -885,7 +885,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Vầng trăng bên trái (月)",
         hanviet: "NGUYỆT",
         pinyin: "yuè",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Vầng trăng thứ nhất, người bạn thứ nhất",
         role: "Bộ thủ chính (Bên trái, 4 nét)",
         strokes: 4
@@ -895,7 +895,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Vầng trăng bên phải (月)",
         hanviet: "NGUYỆT",
         pinyin: "yuè",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Vầng trăng thứ hai, người bạn thứ hai",
         role: "Thành phần song hành (Bên phải, 4 nét)",
         strokes: 4
@@ -922,7 +922,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Hựu (又)",
         hanviet: "HỰU",
         pinyin: "yòu",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Bàn tay nắm lấy",
         role: "Bộ thủ chính biểu ý (Phần dưới, 2 nét)",
         strokes: 2
@@ -932,7 +932,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Nét tay trái (𠂇)",
         hanviet: "TẢ",
         pinyin: "zuǒ",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Bàn tay kia đưa ra đón nhận",
         role: "Thành phần kết hợp (Phần trên, 2 nét)",
         strokes: 2
@@ -959,7 +959,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Khẩu (口)",
         hanviet: "KHẨU",
         pinyin: "kǒu",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Miệng mỉm cười chúc mừng",
         role: "Bộ thủ chính biểu ý (Dưới cùng, 3 nét)",
         strokes: 3
@@ -969,7 +969,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Cái trống hội (壴 = 士 + 口)",
         hanviet: "TRÚ",
         pinyin: "zhù",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Trống nhạc gióng lên trong ngày vui mừng",
         role: "Thành phần trên (9 nét)",
         strokes: 9
@@ -996,7 +996,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Khiếm (欠)",
         hanviet: "KHIẾM",
         pinyin: "qiàn",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Há miệng reo hò vui mừng",
         role: "Bộ thủ chính biểu ý (Bên phải, 4 nét)",
         strokes: 4
@@ -1006,7 +1006,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Hựu (又)",
         hanviet: "HỰU",
         pinyin: "yòu",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Bàn tay vỗ tay hưởng ứng",
         role: "Thành phần bên trái (2 nét)",
         strokes: 2
@@ -1033,7 +1033,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Vi (囗)",
         hanviet: "VI",
         pinyin: "wéi",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Biên giới bờ cõi khép kín bốn phương",
         role: "Bộ thủ chính biểu ý (Bao ngoài, 3 nét)",
         strokes: 3
@@ -1043,7 +1043,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Ngọc (玉)",
         hanviet: "NGỌC",
         pinyin: "yù",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Viên ngọc báu giang sơn của dân tộc",
         role: "Thành phần bên trong (5 nét)",
         strokes: 5
@@ -1070,7 +1070,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Cổn (丨)",
         hanviet: "CỔN",
         pinyin: "gǔn",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Mũi tên cắm thẳng chính giữa tâm",
         role: "Bộ thủ chính (Nét sổ dọc, 1 nét)",
         strokes: 1
@@ -1080,7 +1080,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Tâm bia vuông (口)",
         hanviet: "KHẨU",
         pinyin: "kǒu",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Khung bia ngắm bắn",
         role: "Thành phần thân chữ (3 nét)",
         strokes: 3
@@ -1107,7 +1107,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Trùng (虫)",
         hanviet: "TRÙNG",
         pinyin: "chóng",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Con sâu, loài côn trùng",
         role: "Bộ thủ chính (6 nét)",
         strokes: 6
@@ -1117,7 +1117,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Khẩu (口)",
         hanviet: "KHẨU",
         pinyin: "kǒu",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Cái miệng ở phía trên",
         role: "Thành phần biểu ý phía trên (3 nét)",
         strokes: 3
@@ -1144,7 +1144,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Hỏa (灬 - 4 chấm lửa)",
         hanviet: "HỎA",
         pinyin: "huǒ",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Ngọn lửa nung nấu bốc lên bên dưới",
         role: "Bộ thủ chính (4 nét)",
         strokes: 4
@@ -1154,7 +1154,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Nhục/Nguyệt (月 - miếng thịt)",
         hanviet: "NHỤC",
         pinyin: "ròu",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Miếng thịt tươi ngon",
         role: "Thành phần trên bên trái (4 nét)",
         strokes: 4
@@ -1164,7 +1164,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Khuyển (犬 - con chó săn)",
         hanviet: "KHUYỂN",
         pinyin: "quǎn",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Con vật săn bắt",
         role: "Thành phần trên bên phải (4 nét)",
         strokes: 4
@@ -1191,7 +1191,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Nhi (而)",
         hanviet: "NHI",
         pinyin: "ér",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Hình tượng râu dưới cằm người",
         role: "Bộ thủ độc lập (6 nét)",
         strokes: 6
@@ -1218,7 +1218,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Nhất (一 - nét đế dưới)",
         hanviet: "NHẤT",
         pinyin: "yī",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Mặt phẳng đế nâng đỡ bên dưới",
         role: "Bộ thủ chính chỉ định vị trí (1 nét)",
         strokes: 1
@@ -1228,7 +1228,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Khung thân xếp tầng (且)",
         hanviet: "THẢ",
         pinyin: "qiě",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Khung bài vị xếp chồng nối tiếp",
         role: "Thành phần thân chính (4 nét)",
         strokes: 4
@@ -1255,7 +1255,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Nhân đứng (亻)",
         hanviet: "NHÂN",
         pinyin: "rén",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Con người, nhân cách",
         role: "Bộ thủ chính biểu ý (2 nét)",
         strokes: 2
@@ -1265,7 +1265,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Chữ Đán (旦 - sớm mai)",
         hanviet: "ĐÁN",
         pinyin: "dàn",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Mặt trời (日) mọc trên đường chân trời (一)",
         role: "Thành phần biểu âm và ý (5 nét)",
         strokes: 5
@@ -1292,7 +1292,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Vi (囗 - khung thành bao)",
         hanviet: "VI",
         pinyin: "wéi",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Bức tường bao quanh",
         role: "Bộ thủ chính (3 nét)",
         strokes: 3
@@ -1302,7 +1302,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Chữ Đại (大 - to lớn, người)",
         hanviet: "ĐẠI",
         pinyin: "dà",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Hình người to lớn dang rộng tay",
         role: "Thành phần cốt lõi bên trong (3 nét)",
         strokes: 3
@@ -1329,7 +1329,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Chủ (丶 - nét chấm)",
         hanviet: "CHỦ",
         pinyin: "zhǔ",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Tia sáng, nét chấm chỉ dẫn",
         role: "Bộ thủ chính (1 nét)",
         strokes: 1
@@ -1339,7 +1339,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Khung nét uốn cong (为)",
         hanviet: "VI",
         pinyin: "wéi",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Đường nét mô phỏng bàn tay làm việc",
         role: "Thành phần thân chính (3 nét)",
         strokes: 3
@@ -1366,7 +1366,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Qua (戈 - ngọn kích)",
         hanviet: "QUA",
         pinyin: "gē",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Binh khí bảo vệ cái tôi",
         role: "Bộ thủ chính (4 nét)",
         strokes: 4
@@ -1376,7 +1376,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Tay cầm phía bên trái",
         hanviet: "PHIỆT",
         pinyin: "piě",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Tư thế nâng kích đứng thẳng",
         role: "Thành phần thân chữ (3 nét)",
         strokes: 3
@@ -1403,7 +1403,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Nhân đứng (亻)",
         hanviet: "NHÂN",
         pinyin: "rén",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Con người",
         role: "Bộ thủ chính biểu ý (2 nét)",
         strokes: 2
@@ -1413,7 +1413,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Chữ Môn (门 - cánh cửa)",
         hanviet: "MÔN",
         pinyin: "mén",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Cánh cửa lớn đón mọi người",
         role: "Thành phần biểu âm Môn (3 nét)",
         strokes: 3
@@ -1440,7 +1440,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Bạch (白 - màu trắng)",
         hanviet: "BẠCH",
         pinyin: "bái",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Màu trắng tinh khiết, sáng tỏ",
         role: "Bộ thủ chính (5 nét)",
         strokes: 5
@@ -1450,7 +1450,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Chữ Thược (勺 - chiếc thìa)",
         hanviet: "THƯỢC",
         pinyin: "sháo",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Chiếc thìa, muỗng múc nước",
         role: "Thành phần bên phải (3 nét)",
         strokes: 3
@@ -1477,7 +1477,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Thổ (土 - mảnh đất)",
         hanviet: "THỔ",
         pinyin: "tǔ",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Mặt đất, nền tảng sinh sống",
         role: "Bộ thủ chính chỉ nơi chốn (3 nét)",
         strokes: 3
@@ -1487,7 +1487,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Khung vươn cắm mốc",
         hanviet: "TẢ",
         pinyin: "zuǒ",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Bàn tay định vị vị trí",
         role: "Thành phần bao bọc bên ngoài (3 nét)",
         strokes: 3
@@ -1514,7 +1514,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Nguyệt / Nhục (月 - miếng thịt)",
         hanviet: "NHỤC",
         pinyin: "ròu",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Miếng thịt, của cải thức ăn",
         role: "Bộ thủ chính biểu ý (4 nét)",
         strokes: 4
@@ -1524,7 +1524,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Hựu biến thể (bàn tay)",
         hanviet: "HỰU",
         pinyin: "yòu",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Bàn tay nắm bắt",
         role: "Thành phần cầm nắm phía trên (2 nét)",
         strokes: 2
@@ -1551,7 +1551,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Nhất (一 - ranh giới ngang)",
         hanviet: "NHẤT",
         pinyin: "yī",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Ranh giới chặn bên trên",
         role: "Bộ thủ chính (1 nét)",
         strokes: 1
@@ -1561,7 +1561,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Hình chim sải cánh",
         hanviet: "TIỂU",
         pinyin: "xiǎo",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Đôi cánh rũ xuống",
         role: "Thành phần thân chữ (3 nét)",
         strokes: 3
@@ -1588,7 +1588,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Mục (目 - đôi mắt)",
         hanviet: "MỤC",
         pinyin: "mù",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Đôi mắt nhìn ngắm",
         role: "Bộ thủ chính (5 nét)",
         strokes: 5
@@ -1598,7 +1598,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Thủ biến thể (龵 - bàn tay)",
         hanviet: "THỦ",
         pinyin: "shǒu",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Bàn tay đưa lên che nắng",
         role: "Thành phần phía trên (4 nét)",
         strokes: 4
@@ -1625,7 +1625,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Mục (目 - đôi mắt)",
         hanviet: "MỤC",
         pinyin: "mù",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Đôi mắt quan sát chân thực, tường tận",
         role: "Bộ thủ chính biểu ý (5 nét)",
         strokes: 5
@@ -1635,7 +1635,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Thập (十 - số mười, trọn vẹn)",
         hanviet: "THẬP",
         pinyin: "shí",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Mười phương, trọn vẹn đầy đủ",
         role: "Thành phần phía trên (2 nét)",
         strokes: 2
@@ -1645,7 +1645,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Bát / Giá đỡ (八 - bệ đỡ phía dưới)",
         hanviet: "BÁT",
         pinyin: "bā",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Chân đế nâng đỡ vững chắc",
         role: "Thành phần phía dưới (3 nét)",
         strokes: 3
@@ -1672,7 +1672,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Hộ (户 - cánh cửa, ngôi nhà)",
         hanviet: "HỘ",
         pinyin: "hù",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Cánh cửa, hộ gia đình, nơi ở",
         role: "Bộ thủ chính biểu ý (Bên trái, 4 nét)",
         strokes: 4
@@ -1682,7 +1682,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Cân (斤 - cái rìu)",
         hanviet: "CÂN",
         pinyin: "jīn",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Chiếc rìu đẽo gỗ xây dựng",
         role: "Thành phần kết hợp (Bên phải, 4 nét)",
         strokes: 4
@@ -1709,7 +1709,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Nhân (人 - con người)",
         hanviet: "NHÂN",
         pinyin: "rén",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Con người thực hiện hành động",
         role: "Bộ thủ chính (Bên phải, 2 nét)",
         strokes: 2
@@ -1719,7 +1719,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Nét hất & chấm (công cụ cầm tay)",
         hanviet: "KHƯ",
         pinyin: "sī",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Hình ảnh vật dụng, công cụ mang theo",
         role: "Thành phần bên trái (2 nét)",
         strokes: 2
@@ -1746,7 +1746,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Bát (八 - chia đều hai bên)",
         hanviet: "BÁT",
         pinyin: "bā",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Phân chia đồng đều, mở rộng ra hai phía",
         role: "Bộ thủ chính biểu ý (Phía trên, 2 nét)",
         strokes: 2
@@ -1756,7 +1756,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Khư (厶 - riêng tư, bản thân)",
         hanviet: "KHƯ",
         pinyin: "sī",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Vật riêng tư được đem ra san sẻ",
         role: "Thành phần kết hợp (Phía dưới, 2 nét)",
         strokes: 2
@@ -1783,7 +1783,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Chủ (丶 - ngọn lửa trên đỉnh)",
         hanviet: "CHỦ",
         pinyin: "zhǔ",
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Ngọn bấc đèn tỏa sáng ở vị trí trung tâm",
         role: "Bộ thủ chính biểu ý (Trên đỉnh, 1 nét)",
         strokes: 1
@@ -1793,7 +1793,7 @@ export const PRECOMPUTED_CHARACTERS: Record<string, CharacterDecomposition> = {
         name: "Bộ Vương (王 - bậc vua chúa / giá đỡ)",
         hanviet: "VƯƠNG",
         pinyin: "wáng",
-        color: "#1e3a8a",
+        color: "#2563eb",
         meaning: "Giá đèn vững chãi, biểu tượng quyền uy",
         role: "Thành phần thân chữ (Phía dưới, 4 nét)",
         strokes: 4
@@ -1868,7 +1868,7 @@ export function decomposeCharacterInstant(char: string): CharacterDecomposition 
           name: rad.name,
           hanviet: rad.hanviet,
           pinyin: rad.pinyin || getPinyinPro(char, { toneType: "symbol" }) || "",
-          color: "#dc2626", // Đỏ nổi bật cho bộ thủ chính
+          color: "#ec4899", // Đỏ nổi bật cho bộ thủ chính
           meaning: rad.meaning,
           role: "Bộ thủ chính độc lập",
           strokes: rad.strokes
@@ -1901,7 +1901,7 @@ export function decomposeCharacterInstant(char: string): CharacterDecomposition 
         name: `Chữ ${firstChar}`,
         hanviet: autoPinyin.toUpperCase(),
         pinyin: autoPinyin,
-        color: "#dc2626",
+        color: "#ec4899",
         meaning: "Thành phần đang tải phân tích chi tiết",
         role: "Đang phân tích cấu tạo",
         strokes: 6

@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { X, ExternalLink, Image as ImageIcon, Search, RefreshCw, Volume2, ZoomIn, Download, ArrowLeft, ArrowRight } from "lucide-react";
-import { speakMandarin } from "../utils/speech";
+import { X, ExternalLink, Image as ImageIcon, Search, RefreshCw, ZoomIn, Download, ArrowLeft, ArrowRight, BookOpen, Layers, Video } from "lucide-react";
 
 function getSafeHttpUrl(rawUrl?: string): string | undefined {
   if (!rawUrl || typeof rawUrl !== "string") return undefined;
@@ -58,7 +57,6 @@ export default function GoogleImagesModal({
 }: GoogleImagesModalProps) {
   const startQuery = (initialQuery || initialWord || "").trim();
   const [query, setQuery] = useState(startQuery);
-  const [searchInput, setSearchInput] = useState(startQuery);
   const [currentSource, setCurrentSource] = useState<"google" | "baidu">(initialSource);
   const [isLoading, setIsLoading] = useState(false);
   const [images, setImages] = useState<ImageResult[]>([]);
@@ -83,11 +81,9 @@ export default function GoogleImagesModal({
     setCurrentSource(sourceToUse);
     if (clean) {
       setQuery(clean);
-      setSearchInput(clean);
       fetchImages(clean, sourceToUse);
     } else {
       setQuery("");
-      setSearchInput("");
       setImages([]);
       setFailedImageKeys(new Set());
       setSelectedImageIndex(null);
@@ -168,20 +164,10 @@ export default function GoogleImagesModal({
     }
   };
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const clean = searchInput.trim();
-    if (clean && clean !== query) {
-      setQuery(clean);
-      fetchImages(clean, currentSource);
-    }
-  };
-
   const handleSearchKeyword = (keyword: string) => {
     const clean = (keyword || "").trim();
     if (!clean) return;
     setQuery(clean);
-    setSearchInput(clean);
     fetchImages(clean, currentSource);
   };
 
@@ -232,105 +218,54 @@ export default function GoogleImagesModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100020] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-[100020] flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-4xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[92vh]"
+        className="relative w-full max-w-5xl h-[96dvh] sm:h-[95vh] bg-white dark:bg-slate-900 rounded-[28px] shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header with Google Images Branding */}
-        <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-emerald-50/70 via-white to-sky-50/70 dark:from-slate-800 dark:via-slate-900 dark:to-slate-800">
-          <div className="flex items-center gap-2.5 min-w-0">
-            {/* Google-colored Image Icon */}
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#4285F4] via-[#EA4335] to-[#FBBC05] text-white flex items-center justify-center shadow-xs shrink-0">
-              <ImageIcon className="w-4 h-4 text-white" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-1.5 truncate">
-                  Hình ảnh:
-                  {/* Clickable Chinese word */}
-                  <button
-                    type="button"
-                    onClick={() => handleSearchKeyword(initialWord)}
-                    className={`font-extrabold transition-all cursor-pointer px-1.5 py-0.5 rounded-lg active:scale-95 ${
-                      query === initialWord
-                        ? "text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 underline decoration-2 underline-offset-4"
-                        : "text-slate-800 dark:text-slate-200 hover:text-emerald-600 hover:bg-slate-100 dark:hover:bg-slate-800"
-                    }`}
-                    title={`Click để tìm ảnh theo chữ tiếng Trung: "${initialWord}"`}
-                  >
-                    {initialWord}
-                  </button>
-                </h3>
-                {pinyin && (
-                  <span className="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 hidden sm:inline">
-                    [{pinyin}]
-                  </span>
-                )}
-                {/* Clickable Vietnamese translation */}
-                {translation && (
-                  <button
-                    type="button"
-                    onClick={() => handleSearchKeyword(translation)}
-                    className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-lg border transition-all cursor-pointer active:scale-95 group ${
-                      query.toLowerCase() === translation.toLowerCase()
-                        ? "bg-emerald-600 text-white border-emerald-600 shadow-2xs font-bold"
-                        : "bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/40 text-slate-700 dark:text-slate-200 hover:text-emerald-700 border-slate-200 dark:border-slate-700"
-                    }`}
-                    title={`Click vào đây để tự động tìm kiếm ảnh theo nghĩa tiếng Việt: "${translation}"`}
-                  >
-                    <span>• {translation}</span>
-                    <Search className={`w-2.5 h-2.5 transition-transform group-hover:scale-110 ${query.toLowerCase() === translation.toLowerCase() ? "text-white" : "text-emerald-600 dark:text-emerald-400"}`} />
-                  </button>
-                )}
-              </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                {visibleImages.length > 0
-                  ? `Tìm thấy ${visibleImages.length} hình ảnh minh họa cho "${query}"`
-                  : `Nguồn hình ảnh trực quan từ Google Images cho "${query}"`}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              onClick={() => speakMandarin(query)}
-              className="p-1.5 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 dark:text-slate-400 transition cursor-pointer"
-              title="Phát âm chuẩn"
-            >
-              <Volume2 className="w-4 h-4" />
-            </button>
-            <button
-              onClick={onClose}
-              className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer ml-1"
-              title="Đóng"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Quick search input */}
-        <form onSubmit={handleSearchSubmit} className="px-5 py-2 bg-slate-50/80 dark:bg-slate-850/60 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2">
-          <div className="relative flex-1">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Tìm kiếm hình ảnh khác (Ví dụ: 苹果, Cái gì, 化妆室)..."
-              className="w-full pl-8.5 pr-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500/30 text-slate-800 dark:text-slate-100"
-            />
-          </div>
+        <div className="flex items-center gap-1 px-3 sm:px-5 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 overflow-x-auto shrink-0">
+          {[
+            { id: 'vocab', label: 'Từ vựng', icon: BookOpen },
+            { id: 'hanzi', label: 'Hán tự', icon: Layers },
+            { id: 'images', label: 'Hình ảnh', icon: ImageIcon },
+            { id: 'video', label: 'Video', icon: Video },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = tab.id === 'images';
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  if (active) return;
+                  onClose();
+                  window.dispatchEvent(new CustomEvent('haochinese-word-detail-tab', {
+                    detail: { tab: tab.id }
+                  }));
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
+                  active
+                    ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm ring-1 ring-slate-200 dark:ring-slate-600'
+                    : 'text-slate-500 hover:text-slate-800 hover:bg-white/70 dark:hover:bg-slate-700/60 dark:hover:text-slate-200'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                {tab.label}
+              </button>
+            );
+          })}
           <button
-            type="submit"
-            className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs transition cursor-pointer"
+            type="button"
+            onClick={onClose}
+            className="ml-auto p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-white dark:hover:bg-slate-700 transition shrink-0"
+            title="Đóng"
+            aria-label="Đóng hình ảnh"
           >
-            Tìm ảnh
+            <X className="w-5 h-5" />
           </button>
-        </form>
+        </div>
 
         {/* Quick Search Chips: Tiếng Trung & Nghĩa tiếng Việt */}
         <div className="px-5 py-1.5 bg-slate-100/60 dark:bg-slate-850/80 border-b border-slate-200/60 dark:border-slate-800 flex items-center gap-1.5 flex-wrap text-xs">

@@ -20,6 +20,7 @@ let activeWebAudioControls: {
   pause: () => void;
   resume: () => void;
   stop: () => void;
+  fadeOut: (durationMs: number) => Promise<void>;
 } | null = null;
 let currentRafId: number | null = null;
 const MAX_SPEECH_BLOB_CACHE = 350;
@@ -218,6 +219,45 @@ export const cancelSpeech = () => {
     activeSpeechResolver = null;
     resolvePending();
   }
+};
+
+export const fadeOutSpeech = async (durationMs: number = 80): Promise<void> => {
+  const fadeMs = Math.max(30, Math.min(250, durationMs));
+  const audio = currentAudioElement;
+  const webControls = activeWebAudioControls;
+
+  if (audio) {
+    const originalVolume = audio.volume;
+    const startedAt = performance.now();
+    await new Promise<void>((resolve) => {
+      const step = (now: number) => {
+        if (currentAudioElement !== audio) {
+          audio.volume = originalVolume;
+          resolve();
+          return;
+        }
+        const progress = Math.min(1, (now - startedAt) / fadeMs);
+        audio.volume = originalVolume * (1 - progress);
+        if (progress < 1) {
+          requestAnimationFrame(step);
+        } else {
+          resolve();
+        }
+      };
+      requestAnimationFrame(step);
+    });
+    if (currentAudioElement === audio) cancelSpeech();
+    audio.volume = originalVolume;
+    return;
+  }
+
+  if (webControls) {
+    await webControls.fadeOut(fadeMs);
+    if (activeWebAudioControls === webControls) webControls.stop();
+    return;
+  }
+
+  cancelSpeech();
 };
 
 export interface SpeakableTimelineCue {
@@ -692,6 +732,7 @@ export const speakMandarin = async (
   } else {
     activeSpeechGeneration += 1;
   }
+
   const speechGen = activeSpeechGeneration;
 
   isManuallyPaused = false;
@@ -881,9 +922,11 @@ export const speakMandarin = async (
           const playBufferSync = () =>
             new Promise<void>((resolveBuf) => {
               const source = ctx.createBufferSource();
+              const gainNode = ctx.createGain();
               source.buffer = cached!.audioBuffer!;
               source.playbackRate.value = safeRate;
-              source.connect(ctx.destination);
+              source.connect(gainNode);
+              gainNode.connect(ctx.destination);
 
               let settledBuf = false;
               const finishBuf = () => {
@@ -908,6 +951,13 @@ export const speakMandarin = async (
                   try { source.onended = null; source.stop(); } catch {}
                   finishBuf();
                 },
+                fadeOut: (durationMs: number) => new Promise<void>((resolveFade) => {
+                  const now = ctx.currentTime;
+                  gainNode.gain.cancelScheduledValues(now);
+                  gainNode.gain.setValueAtTime(gainNode.gain.value, now);
+                  gainNode.gain.linearRampToValueAtTime(0, now + durationMs / 1000);
+                  window.setTimeout(resolveFade, durationMs);
+                }),
               };
               activeWebAudioControls = controlsBuf;
               activeSpeechResolver = finishBuf;
@@ -1037,9 +1087,11 @@ export const speakMandarin = async (
 
           return await new Promise<boolean>((resolveWebAudio) => {
             const source = ctx.createBufferSource();
+            const gainNode = ctx.createGain();
             source.buffer = audioBuffer;
             source.playbackRate.value = safeRate;
-            source.connect(ctx.destination);
+            source.connect(gainNode);
+            gainNode.connect(ctx.destination);
 
             let webSettled = false;
             let webRafId: number | null = null;
@@ -1085,7 +1137,14 @@ export const speakMandarin = async (
               stop: () => {
                 try { source.onended = null; source.stop(); } catch {}
                 finishWebAudio(true);
-              }
+              },
+              fadeOut: (durationMs: number) => new Promise<void>((resolveFade) => {
+                const now = ctx.currentTime;
+                gainNode.gain.cancelScheduledValues(now);
+                gainNode.gain.setValueAtTime(gainNode.gain.value, now);
+                gainNode.gain.linearRampToValueAtTime(0, now + durationMs / 1000);
+                window.setTimeout(resolveFade, durationMs);
+              })
             };
             activeWebAudioControls = controls;
 

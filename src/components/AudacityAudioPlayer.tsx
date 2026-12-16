@@ -8905,7 +8905,6 @@ export default function AudacityAudioPlayer({
           onClose={() => setLocalRadicalWord(null)}
           initialWord={localRadicalWord}
           lessonWords={[localRadicalWord]}
-          hideLessonWords={false}
         />
       )}
     </div>

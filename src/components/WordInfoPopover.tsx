@@ -15,6 +15,7 @@ interface WordInfoPopoverProps {
   top?: number;
   bottom?: number;
   onClose: () => void;
+  onOpenTools?: () => void;
 }
 
 const WordInfoPopover = React.forwardRef<HTMLDivElement, WordInfoPopoverProps>(function WordInfoPopover(
@@ -30,6 +31,7 @@ const WordInfoPopover = React.forwardRef<HTMLDivElement, WordInfoPopoverProps>(f
     top,
     bottom,
     onClose,
+    onOpenTools,
   },
   forwardedRef
 ) {
@@ -125,12 +127,16 @@ const WordInfoPopover = React.forwardRef<HTMLDivElement, WordInfoPopoverProps>(f
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
-              setIsExpanded((prev) => !prev);
+              if (onOpenTools) {
+                onOpenTools();
+              } else {
+                setIsExpanded((prev) => !prev);
+              }
             }}
             className="w-6 h-6 flex items-center justify-center rounded-full text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50/80 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
-            title={isExpanded ? "Thu gọn" : "Xem thêm loại từ & HSK"}
-            aria-label={isExpanded ? "Thu gọn" : "Xem thêm loại từ và HSK"}
-            aria-expanded={isExpanded}
+            title={onOpenTools ? "Mở các tính năng của từ" : isExpanded ? "Thu gọn" : "Xem thêm loại từ & HSK"}
+            aria-label={onOpenTools ? "Mở các tính năng của từ" : isExpanded ? "Thu gọn" : "Xem thêm loại từ và HSK"}
+            aria-expanded={onOpenTools ? undefined : isExpanded}
           >
             <ChevronUp
               className={`w-3.5 h-3.5 pointer-events-none transition-transform duration-150 ${isExpanded ? "rotate-180" : ""}`}

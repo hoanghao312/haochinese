@@ -2,9 +2,10 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Token, SavedWord, Lesson, Folder, SavedLesson, SyncTombstones, SyncDatasetPayload, SyncConflictReport } from "./types";
 import { SAMPLE_LESSONS } from "./data/lessons";
-import { speakMandarin, prefetchMandarinSpeech, pauseSpeech, resumeSpeech, cancelSpeech, seekCurrentSpeech, isManuallyPaused, getCuratedChineseVoices, setGlobalVoiceURI, unlockAudioPlayback } from "./utils/speech";
+import { speakMandarin, prefetchMandarinSpeech, pauseSpeech, resumeSpeech, cancelSpeech, fadeOutSpeech, seekCurrentSpeech, isManuallyPaused, getCuratedChineseVoices, setGlobalVoiceURI, unlockAudioPlayback } from "./utils/speech";
 import {
   buildParagraphSpeechPlan,
+  buildOptimizedSpeechSegment,
   buildReaderSentenceTimeline,
   computeTotalTimelineDuration,
   getSegmentStartSec,
@@ -125,7 +126,8 @@ import {
   GitMerge,
   Radio,
   History as HistoryIcon
-  , Snail
+  , Snail,
+  Scissors
 } from "lucide-react";
 import * as XLSX from "xlsx";
 
@@ -227,6 +229,9 @@ export default function App() {
   const [paragraphPaused, setParagraphPaused] = useState<boolean>(false);
   const [isLoopingParagraph, setIsLoopingParagraphState] = useState<boolean>(false);
   const [isSlowReading, setIsSlowReading] = useState<boolean>(false);
+  const [showSentenceSegments, setShowSentenceSegments] = useState<boolean>(false);
+  const [selectedSentenceSegment, setSelectedSentenceSegment] = useState<number | null>(null);
+  const showSentenceSegmentsRef = useRef(false);
   const slowReadingRef = useRef(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
@@ -2748,7 +2753,9 @@ export default function App() {
 
   const startParagraphPlayback = async (
     startGlobalSec: number = 0,
-    initialCharIndexOverride?: number
+    initialCharIndexOverride?: number,
+    playbackEndSec?: number,
+    playbackEndCharIndex?: number
   ) => {
     const playbackRate = slowReadingRef.current ? 0.65 : READER_SPEECH_RATE;
     const activeReadTokens = (mainTab === 'lessons' && viewingLessonId) ? lessonTokens : tokens;
@@ -2783,6 +2790,38 @@ export default function App() {
     let shouldLoop = true;
     let startTurnIdx = initialSegIdx;
     let firstTurnOffsetSec = initialOffsetSec;
+    let reachedPlaybackEnd = false;
+
+    const finishBoundedPlayback = () => {
+      if (reachedPlaybackEnd || paragraphSpeakingSessionRef.current !== sessionId) return;
+      reachedPlaybackEnd = true;
+      const completedSessionId = ++paragraphSpeakingSessionRef.current;
+      activeSegmentIdxRef.current = -1;
+      void fadeOutSpeech(90);
+      setSpeakingCharIndex(null);
+      setAudioElapsedSec(playbackEndSec ?? audioDurationSec);
+      setParagraphSpeaking(false);
+      setParagraphPaused(false);
+      setScrubTimeSec(null);
+
+      if (isLoopingRef.current && showSentenceSegmentsRef.current) {
+        window.setTimeout(() => {
+          if (
+            paragraphSpeakingSessionRef.current === completedSessionId &&
+            isLoopingRef.current &&
+            showSentenceSegmentsRef.current
+          ) {
+            setAudioElapsedSec(startGlobalSec);
+            void startParagraphPlayback(
+              startGlobalSec,
+              initialCharIndexOverride,
+              playbackEndSec,
+              playbackEndCharIndex
+            );
+          }
+        }, 100);
+      }
+    };
 
     while (shouldLoop && paragraphSpeakingSessionRef.current === sessionId) {
       for (let i = startTurnIdx; i < plan.segments.length; i++) {
@@ -2830,7 +2869,15 @@ export default function App() {
           (charIndex) => {
             if (paragraphSpeakingSessionRef.current !== sessionId) return;
             hasReceivedBoundary = true;
-            setSpeakingCharIndex(seg.charMap.get(charIndex) ?? (seg.firstActualCharIndex + charIndex));
+            const actualCharIndex =
+              seg.charMap.get(charIndex) ?? (seg.firstActualCharIndex + charIndex);
+            setSpeakingCharIndex(actualCharIndex);
+            if (
+              playbackEndCharIndex !== undefined &&
+              actualCharIndex >= playbackEndCharIndex
+            ) {
+              finishBoundedPlayback();
+            }
           },
           seg.voiceURI,
           () => {
@@ -2866,16 +2913,21 @@ export default function App() {
                   setActiveSpeechPlan([...plan.segments]);
                 }
               }
+              const currentSegStart = getSegmentStartSec(plan.segments, i);
+              const currentGlobalSec = currentSegStart + Math.max(0, curSegSec);
+              if (playbackEndSec !== undefined && currentGlobalSec >= playbackEndSec - 0.055) {
+                finishBoundedPlayback();
+                return;
+              }
               if (!isScrubbingRef.current) {
-                const currentSegStart = getSegmentStartSec(plan.segments, i);
-                setAudioElapsedSec(currentSegStart + Math.max(0, curSegSec));
+                setAudioElapsedSec(currentGlobalSec);
               }
             },
           }
         );
 
         if (fallbackTimer) clearInterval(fallbackTimer);
-        if (paragraphSpeakingSessionRef.current !== sessionId) break;
+        if (paragraphSpeakingSessionRef.current !== sessionId || reachedPlaybackEnd) break;
 
         if (seg.gapAfterSec > 0 && i < plan.segments.length - 1) {
           const gapStart = Date.now();
@@ -2886,8 +2938,13 @@ export default function App() {
               await new Promise((r) => setTimeout(r, 100));
               continue;
             }
+            const gapElapsedSec = segEndGlobal + Math.min(seg.gapAfterSec, (Date.now() - gapStart) / 1000);
+            if (playbackEndSec !== undefined && gapElapsedSec >= playbackEndSec - 0.055) {
+              finishBoundedPlayback();
+              break;
+            }
             if (!isScrubbingRef.current) {
-              setAudioElapsedSec(segEndGlobal + Math.min(seg.gapAfterSec, (Date.now() - gapStart) / 1000));
+              setAudioElapsedSec(gapElapsedSec);
             }
             await new Promise((r) => setTimeout(r, 50));
           }
@@ -2901,7 +2958,7 @@ export default function App() {
       }
     }
 
-    if (paragraphSpeakingSessionRef.current === sessionId) {
+    if (!reachedPlaybackEnd && paragraphSpeakingSessionRef.current === sessionId) {
       activeSegmentIdxRef.current = -1;
       setSpeakingCharIndex(null);
       setAudioElapsedSec(0);
@@ -3020,6 +3077,88 @@ export default function App() {
     await handleSeekParagraph(targetEntry.startSec, targetEntry.firstContentCharIndex);
   };
 
+  const handlePlaySentenceSegment = async (index: number) => {
+    const entry = activeSentenceTimeline[index];
+    if (!entry) return;
+    setSelectedSentenceSegment(index);
+    const endSec = activeSentenceTimeline[index + 1]?.startSec ?? audioDurationSec;
+    if (endSec <= entry.startSec) return;
+    unlockAudioPlayback();
+
+    paragraphSpeakingSessionRef.current++;
+    cancelSpeech();
+    const sessionId = paragraphSpeakingSessionRef.current;
+    const activeTokens = (mainTab === 'lessons' && viewingLessonId) ? lessonTokens : tokens;
+    const rawText = activeTokens.map((token) => token?.text || '').join('');
+    const sentenceRawText = rawText.slice(entry.firstContentCharIndex, entry.lastCharEndIndex);
+    const { optimizedText, charMap } = buildOptimizedSpeechSegment(
+      sentenceRawText,
+      entry.firstContentCharIndex
+    );
+    if (!optimizedText.trim()) return;
+
+    const sourceSegment = activeSpeechPlanRef.current.find(
+      (segment) =>
+        entry.firstContentCharIndex >= segment.rawStartIndex &&
+        entry.firstContentCharIndex < segment.rawEndIndex
+    );
+    const sentenceVoice = sourceSegment?.voiceURI || selectedVoice;
+    const playbackRate = slowReadingRef.current ? 0.65 : READER_SPEECH_RATE;
+
+    setParagraphSpeaking(true);
+    setParagraphPaused(false);
+    setSpeakingCharIndex(entry.firstContentCharIndex);
+    setAudioElapsedSec(entry.startSec);
+
+    do {
+      if (
+        paragraphSpeakingSessionRef.current !== sessionId ||
+        !showSentenceSegmentsRef.current
+      ) {
+        break;
+      }
+
+      await speakMandarin(
+        optimizedText,
+        playbackRate,
+        (charIndex) => {
+          if (paragraphSpeakingSessionRef.current !== sessionId) return;
+          setSpeakingCharIndex(charMap.get(charIndex) ?? entry.firstContentCharIndex);
+        },
+        sentenceVoice,
+        undefined,
+        false,
+        {
+          onProgress: (localSec) => {
+            if (paragraphSpeakingSessionRef.current !== sessionId) return;
+            setAudioElapsedSec(Math.min(endSec, entry.startSec + Math.max(0, localSec)));
+          },
+        }
+      );
+
+      if (
+        paragraphSpeakingSessionRef.current !== sessionId ||
+        !isLoopingRef.current ||
+        !showSentenceSegmentsRef.current
+      ) {
+        break;
+      }
+      setAudioElapsedSec(entry.startSec);
+      await new Promise((resolve) => window.setTimeout(resolve, 70));
+    } while (
+      paragraphSpeakingSessionRef.current === sessionId &&
+      isLoopingRef.current &&
+      showSentenceSegmentsRef.current
+    );
+
+    if (paragraphSpeakingSessionRef.current === sessionId) {
+      setParagraphSpeaking(false);
+      setParagraphPaused(false);
+      setSpeakingCharIndex(null);
+      setAudioElapsedSec(endSec);
+    }
+  };
+
   const renderAudioTransportControls = (
     disabled: boolean,
     _hasContent: boolean,
@@ -3101,6 +3240,10 @@ export default function App() {
       totalSentences > 1 &&
       (currentSentencePos === -1 || currentSentencePos < totalSentences - 1);
     const isPlayingActive = paragraphSpeaking && !paragraphPaused;
+    const selectedSentenceGender =
+      selectedSentenceSegment !== null
+        ? activeSentenceTimeline[selectedSentenceSegment]?.gender || 'other'
+        : 'other';
 
     return (
       <div
@@ -3114,9 +3257,61 @@ export default function App() {
           </span>
 
           <div className="relative flex-1 flex items-center h-5 group">
-            <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+            <div className="relative w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+              {showSentenceSegments && audioDurationSec > 0 && activeSentenceTimeline.map((entry, index) => {
+                const nextStart = activeSentenceTimeline[index + 1]?.startSec ?? audioDurationSec;
+                const leftPct = Math.min(100, Math.max(0, (entry.startSec / audioDurationSec) * 100));
+                const widthPct = Math.min(100 - leftPct, Math.max(0, ((nextStart - entry.startSec) / audioDurationSec) * 100));
+                const filledPct = selectedSentenceSegment === index
+                  ? Math.min(100, Math.max(0, ((displayElapsed - entry.startSec) / (nextStart - entry.startSec)) * 100))
+                  : 0;
+                return (
+                  <span
+                    key={`${entry.rowIndex}-${entry.startSec}`}
+                    className={`absolute inset-y-0 overflow-hidden border-r border-white/90 ${
+                      selectedSentenceSegment === index
+                        ? activeSentenceTimeline[index]?.gender === 'female'
+                          ? 'bg-pink-200/90'
+                          : activeSentenceTimeline[index]?.gender === 'male'
+                            ? 'bg-blue-200/90'
+                            : 'bg-indigo-200/90'
+                        : 'bg-slate-300/90'
+                    }`}
+                    style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+                  >
+                    {selectedSentenceSegment === index && (
+                      <span
+                        className={`absolute inset-y-0 left-0 ${
+                          activeSentenceTimeline[index]?.gender === 'female'
+                            ? 'bg-pink-600'
+                            : activeSentenceTimeline[index]?.gender === 'male'
+                              ? 'bg-blue-600'
+                              : 'bg-indigo-600'
+                        }`}
+                        style={{ width: `${filledPct}%` }}
+                      />
+                    )}
+                  </span>
+                );
+              })}
+              {showSentenceSegments && audioDurationSec > 0 && activeSentenceTimeline.map((entry, index) => {
+                const nextStart = activeSentenceTimeline[index + 1]?.startSec ?? audioDurationSec;
+                const leftPct = Math.min(100, Math.max(0, (entry.startSec / audioDurationSec) * 100));
+                const widthPct = Math.min(100 - leftPct, Math.max(0, ((nextStart - entry.startSec) / audioDurationSec) * 100));
+                return (
+                  <button
+                    key={`sentence-hit-${entry.rowIndex}-${entry.startSec}`}
+                    type="button"
+                    onClick={() => { void handlePlaySentenceSegment(index); }}
+                    className="absolute inset-y-[-7px] z-20 cursor-pointer"
+                    style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+                    title={`Phát riêng câu ${index + 1}: ${formatAudioTime(entry.startSec)} - ${formatAudioTime(nextStart)}`}
+                    aria-label={`Phát riêng câu ${index + 1}`}
+                  />
+                );
+              })}
               <div
-                className="h-full bg-indigo-600 rounded-full"
+                className={`absolute inset-y-0 left-0 bg-indigo-600 rounded-full ${showSentenceSegments ? 'hidden' : ''}`}
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -3126,7 +3321,7 @@ export default function App() {
               max={audioDurationSec > 0 ? audioDurationSec : 1}
               step={0.1}
               value={Math.min(displayElapsed, audioDurationSec > 0 ? audioDurationSec : 1)}
-              disabled={disabled || audioDurationSec <= 0}
+              disabled={disabled || audioDurationSec <= 0 || showSentenceSegments}
               aria-label="Thanh thời gian phát âm"
               onPointerDown={() => {
                 isScrubbingRef.current = true;
@@ -3163,12 +3358,43 @@ export default function App() {
                   if (val !== null) void handleSeekParagraph(val);
                 }
               }}
-              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed z-10"
             />
             <div
-              className="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-indigo-600 shadow-sm ring-2 ring-white transition-transform duration-100 group-hover:scale-125"
+              className={`pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-indigo-600 shadow-sm ring-2 ring-white transition-transform duration-100 group-hover:scale-125 ${showSentenceSegments ? 'hidden' : ''}`}
               style={{ left: `${progressPct}%` }}
             />
+            {showSentenceSegments && selectedSentenceSegment !== null && (() => {
+              const entry = activeSentenceTimeline[selectedSentenceSegment];
+              const nextStart = activeSentenceTimeline[selectedSentenceSegment + 1]?.startSec ?? audioDurationSec;
+              if (!entry || audioDurationSec <= 0 || nextStart <= entry.startSec) return null;
+              const cursorSec = Math.min(nextStart, Math.max(entry.startSec, displayElapsed));
+              return (
+                <span
+                  className={`pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full shadow-sm ring-2 ring-white z-30 ${
+                    selectedSentenceGender === 'female'
+                      ? 'bg-pink-600'
+                      : selectedSentenceGender === 'male'
+                        ? 'bg-blue-600'
+                        : 'bg-indigo-600'
+                  }`}
+                  style={{ left: `${(cursorSec / audioDurationSec) * 100}%` }}
+                />
+              );
+            })()}
+            {showSentenceSegments && audioDurationSec > 0 && activeSentenceTimeline.slice(1).map((entry, index) => (
+              <button
+                key={`sentence-boundary-${entry.rowIndex}`}
+                type="button"
+                onClick={() => { void handlePlaySentenceSegment(index + 1); }}
+                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-4 flex items-center justify-center cursor-pointer z-10"
+                style={{ left: `${(entry.startSec / audioDurationSec) * 100}%` }}
+                title={`Đến câu ${index + 2} • ${formatAudioTime(entry.startSec)}`}
+                aria-label={`Chuyển đến câu ${index + 2}`}
+              >
+                <span className="w-0.5 h-3 rounded-full bg-white shadow-[0_0_0_1px_rgba(79,70,229,0.35)]" />
+              </button>
+            ))}
           </div>
 
           <span className="text-[11px] font-mono tabular-nums font-medium text-slate-500 w-10 text-left shrink-0 select-none">
@@ -3178,6 +3404,26 @@ export default function App() {
 
         {/* Hàng nút điều khiển đặt giữa bên dưới thanh thời gian: [Lùi] [Nghe / Dừng phát] [Tiến] [Lặp lại] */}
         <div className="flex items-center justify-center gap-4 sm:gap-6">
+          <button
+            type="button"
+            onClick={() => setShowSentenceSegments((visible) => {
+              if (paragraphSpeaking) stopParagraphSpeech();
+              setSelectedSentenceSegment(null);
+              showSentenceSegmentsRef.current = !visible;
+              return !visible;
+            })}
+            disabled={disabled || activeSentenceTimeline.length < 2 || audioDurationSec <= 0}
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+              showSentenceSegments
+                ? "bg-indigo-100 text-indigo-700 ring-1 ring-indigo-300"
+                : "text-slate-600 hover:text-indigo-600 hover:bg-indigo-50/80"
+            }`}
+            title={showSentenceSegments ? "Gộp lại thanh thời gian" : "Tách thanh thời gian theo từng câu"}
+            aria-label={showSentenceSegments ? "Gộp lại thanh thời gian" : "Tách thanh thời gian theo từng câu"}
+            aria-pressed={showSentenceSegments}
+          >
+            <Scissors className="w-4 h-4" />
+          </button>
           <button
             type="button"
             onClick={handleToggleSlowReading}
@@ -3970,6 +4216,7 @@ export default function App() {
                   customDict={customDict}
                   mispronouncedWords={mispronouncedWords}
                   onOpenRadicalBreakdown={handleOpenRadicalBreakdown}
+                  onCloseRadicalBreakdown={() => setIsRadicalModalOpen(false)}
                   onToggleSave={handleToggleSaveWord}
                   onMarkKnown={handleMarkKnown}
                 />
@@ -4218,6 +4465,14 @@ export default function App() {
                   isParagraphPlaying={paragraphSpeaking && !paragraphPaused}
                   speechPlanSegments={activeSpeechPlan}
                   onSeekToTime={handleSeekParagraph}
+                  onPlaySentenceRow={(charIndex) => {
+                    const index = activeSentenceTimeline.findIndex(
+                      (entry) =>
+                        charIndex >= entry.rowStartCharIndex &&
+                        charIndex < entry.lastCharEndIndex
+                    );
+                    if (index >= 0) void handlePlaySentenceSegment(index);
+                  }}
                   onSetPlaybackPosition={handleSetPlaybackPosition}
                   onInterruptParagraphSpeech={stopParagraphSpeech}
                   savedWords={savedWords}
@@ -4225,6 +4480,8 @@ export default function App() {
                   missingWords={historicalMissingWords}
                   mispronouncedWords={mispronouncedWords}
                   onOpenRadicalBreakdown={handleOpenRadicalBreakdown}
+                  onCloseRadicalBreakdown={() => setIsRadicalModalOpen(false)}
+                  isRadicalBreakdownOpen={isRadicalModalOpen}
                   onToggleSave={handleToggleSaveWord}
                   onMarkKnown={handleMarkKnown}
                   containerClassName={isCurrentlyInReaderLayout ? '' : 'min-h-[220px] max-h-[58vh]'}
@@ -4496,6 +4753,14 @@ export default function App() {
                       isParagraphPlaying={paragraphSpeaking && !paragraphPaused}
                       speechPlanSegments={activeSpeechPlan}
                       onSeekToTime={handleSeekParagraph}
+                      onPlaySentenceRow={(charIndex) => {
+                        const index = activeSentenceTimeline.findIndex(
+                          (entry) =>
+                            charIndex >= entry.rowStartCharIndex &&
+                            charIndex < entry.lastCharEndIndex
+                        );
+                        if (index >= 0) void handlePlaySentenceSegment(index);
+                      }}
                       onSetPlaybackPosition={handleSetPlaybackPosition}
                       onInterruptParagraphSpeech={stopParagraphSpeech}
                       savedWords={savedWords}
@@ -4503,6 +4768,7 @@ export default function App() {
                       missingWords={historicalMissingWords}
                       mispronouncedWords={mispronouncedWords}
                       onOpenRadicalBreakdown={handleOpenRadicalBreakdown}
+                      isRadicalBreakdownOpen={isRadicalModalOpen}
                       onToggleSave={handleToggleSaveWord}
                       onMarkKnown={handleMarkKnown}
                     />
@@ -5488,10 +5754,14 @@ export default function App() {
       {/* Radical Breakdown Modal (Chia các bộ thủ) */}
       <RadicalBreakdownModal
         isOpen={isRadicalModalOpen}
-        onClose={() => setIsRadicalModalOpen(false)}
+        onClose={() => {
+          setIsRadicalModalOpen(false);
+          window.dispatchEvent(new CustomEvent('haochinese-word-detail-tab', {
+            detail: { tab: 'vocab' }
+          }));
+        }}
         initialWord={radicalModalWord}
         lessonWords={radicalModalSource === 'vocabulary' ? [] : highlightedRadicalWords}
-        hideLessonWords={radicalModalSource === 'vocabulary'}
       />
 
       {/* Floating Assistant Button */}
