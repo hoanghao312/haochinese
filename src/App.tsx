@@ -5756,9 +5756,6 @@ export default function App() {
         isOpen={isRadicalModalOpen}
         onClose={() => {
           setIsRadicalModalOpen(false);
-          window.dispatchEvent(new CustomEvent('haochinese-word-detail-tab', {
-            detail: { tab: 'vocab' }
-          }));
         }}
         initialWord={radicalModalWord}
         lessonWords={radicalModalSource === 'vocabulary' ? [] : highlightedRadicalWords}

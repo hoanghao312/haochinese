@@ -2715,7 +2715,7 @@ export default function TextReader({
         );
       })()}
 
-      {wordContextMenu && wordContextMenu.mode === 'details' && !googleImagesWord && !youglishWord && !isRadicalBreakdownOpen && (() => {
+      {wordContextMenu && wordContextMenu.mode === 'details' && (wordDetailTab as string) === 'vocab' && !googleImagesWord && !youglishWord && !isRadicalBreakdownOpen && (() => {
         const detailedToken = mergeTokenWithDictionaries(
           wordContextMenu.token,
           savedWordsByText.get(wordContextMenu.token.text),
@@ -3099,6 +3099,7 @@ export default function TextReader({
         isOpen={!!youglishWord}
         onClose={() => {
           setYouglishWord(null);
+          setWordContextMenu(null);
           setWordDetailTab('vocab');
         }}
         initialWord={youglishWord || ""}
@@ -3111,6 +3112,7 @@ export default function TextReader({
         isOpen={!!googleImagesWord}
         onClose={() => {
           setGoogleImagesWord(null);
+          setWordContextMenu(null);
           setWordDetailTab('vocab');
         }}
         initialWord={googleImagesWord || ""}
