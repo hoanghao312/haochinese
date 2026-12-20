@@ -638,8 +638,8 @@ export default function RadicalBreakdownModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="relative z-10 flex items-center gap-1 px-3 sm:px-5 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 overflow-x-auto overflow-y-visible shrink-0 isolate">
-            <div className="flex items-center gap-1 min-w-0 shrink-0">
+        <div className="relative z-10 flex items-center gap-0.5 sm:gap-1 px-2 sm:px-5 py-2 sm:py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 overflow-hidden shrink-0 isolate">
+            <div className="flex items-center gap-0.5 sm:gap-1 min-w-0 shrink-0">
               {[
                 { id: 'vocab', label: 'Từ vựng', icon: BookOpen },
                 { id: 'hanzi', label: 'Hán tự', icon: Layers },
@@ -659,21 +659,21 @@ export default function RadicalBreakdownModal({
                         detail: { tab: tab.id }
                       }));
                     }}
-                    className={`relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
+                    className={`relative inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[10px] sm:text-sm font-semibold whitespace-nowrap transition-colors ${
                       active
                         ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm ring-1 ring-slate-200 dark:ring-slate-600'
                         : 'text-slate-500 hover:text-slate-800 hover:bg-white/70 dark:hover:bg-slate-700/60 dark:hover:text-slate-200'
                     }`}
                   >
-                    <Icon className="w-4 h-4" />
-                    <span className="hidden min-[430px]:inline">{tab.label}</span>
+                    <Icon className="w-3 h-3 sm:w-4 sm:h-4 shrink-0" />
+                    <span>{tab.label}</span>
                   </button>
                 );
               })}
             </div>
             <button
               onClick={onClose}
-              className="ml-auto p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
+              className="ml-auto p-1.5 sm:p-2 rounded-lg sm:rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
               title="Đóng"
             >
               <X className="w-5 h-5" />

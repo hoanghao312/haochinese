@@ -2738,7 +2738,7 @@ export default function TextReader({
               className="w-full max-w-5xl h-[96dvh] sm:h-[95vh] overflow-hidden rounded-[28px] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-2xl flex flex-col word-popover-enter"
               onClick={(event) => event.stopPropagation()}
             >
-              <div className="flex items-center gap-1 px-3 sm:px-5 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 overflow-x-auto">
+              <div className="flex items-center gap-0.5 sm:gap-1 px-2 sm:px-5 py-2 sm:py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 overflow-hidden shrink-0">
                 {tabs.map((tab) => {
                   const Icon = tab.icon;
                   return (
@@ -2764,13 +2764,13 @@ export default function TextReader({
                           setYouglishTranslation(detailedToken.translation);
                         }
                       }}
-                      className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
+                      className={`inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[10px] sm:text-sm font-semibold whitespace-nowrap transition-colors ${
                         wordDetailTab === tab.id
                           ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm ring-1 ring-slate-200 dark:ring-slate-600'
                           : 'text-slate-500 hover:text-slate-800 hover:bg-white/70 dark:hover:bg-slate-700/60 dark:hover:text-slate-200'
                       }`}
                     >
-                      <Icon className="w-4 h-4" />
+                      <Icon className="w-3 h-3 sm:w-4 sm:h-4 shrink-0" />
                       {tab.label}
                     </button>
                   );
@@ -2778,7 +2778,7 @@ export default function TextReader({
                 <button
                   type="button"
                   onClick={() => setWordContextMenu(null)}
-                  className="ml-auto p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-white dark:hover:bg-slate-700 dark:hover:text-white transition-colors"
+                  className="ml-auto p-1.5 sm:p-2 rounded-lg sm:rounded-xl text-slate-400 hover:text-slate-700 hover:bg-white dark:hover:bg-slate-700 dark:hover:text-white transition-colors shrink-0"
                   title="Đóng"
                   aria-label="Đóng"
                 >

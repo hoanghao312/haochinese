@@ -1062,7 +1062,7 @@ export default function YouglishModal({
         className="relative w-full max-w-5xl h-[96dvh] sm:h-[95vh] bg-white dark:bg-slate-900 rounded-[28px] shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-1 px-3 sm:px-5 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 overflow-x-auto shrink-0">
+        <div className="flex items-center gap-0.5 sm:gap-1 px-2 sm:px-5 py-2 sm:py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 overflow-hidden shrink-0">
           {[
             { id: 'vocab', label: 'Từ vựng', icon: BookOpen },
             { id: 'hanzi', label: 'Hán tự', icon: Layers },
@@ -1082,70 +1082,26 @@ export default function YouglishModal({
                     detail: { tab: tab.id }
                   }));
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
+                className={`inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[10px] sm:text-sm font-semibold whitespace-nowrap transition-colors ${
                   active
                     ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm ring-1 ring-slate-200 dark:ring-slate-600'
                     : 'text-slate-500 hover:text-slate-800 hover:bg-white/70 dark:hover:bg-slate-700/60 dark:hover:text-slate-200'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-3 h-3 sm:w-4 sm:h-4 shrink-0" />
                 {tab.label}
               </button>
             );
           })}
-        </div>
-        {/* Header matching user reference */}
-        <div className="px-4 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-red-50/70 via-white to-orange-50/70 dark:from-slate-800 dark:via-slate-900 dark:to-slate-800 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-red-600 text-white flex items-center justify-center shadow-xs shrink-0">
-              <Video className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">
-                  Video: <span className="text-red-600 dark:text-red-400 font-extrabold">{query}</span>
-                </h3>
-                {pinyin && (
-                  <span className="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 hidden sm:inline">
-                    [{pinyin}]
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                {results.length > 0
-                  ? `Tìm thấy ${totalResults} video tiếng Trung Quan thoại (Bắt đầu đúng câu có từ)`
-                  : widgetStatus === "ready" && totalResults > 0
-                    ? `Tìm thấy ${totalResults} video tiếng Trung Quan thoại trực tiếp từ YouGlish`
-                    : "Nguồn phát âm tiếng Trung Quan thoại từ YouGlish.com"}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              onClick={() => speakMandarin(query)}
-              className="p-1.5 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 dark:text-slate-400 transition cursor-pointer"
-              title="Phát âm chuẩn"
-            >
-              <Volume2 className="w-4 h-4" />
-            </button>
-            <a
-              href={externalUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="p-1.5 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 dark:text-slate-400 transition"
-              title="Mở trên YouGlish.com"
-            >
-              <ExternalLink className="w-4 h-4" />
-            </a>
-            <button
-              onClick={onClose}
-              className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-              title="Đóng"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="ml-auto p-1.5 sm:p-2 rounded-lg sm:rounded-xl text-slate-400 hover:text-slate-700 hover:bg-white dark:hover:bg-slate-700 dark:hover:text-white transition-colors shrink-0 cursor-pointer"
+            title="Đóng"
+            aria-label="Đóng"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
         {/* Quick search input */}

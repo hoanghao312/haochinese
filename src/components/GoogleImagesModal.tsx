@@ -225,7 +225,7 @@ export default function GoogleImagesModal({
         className="relative w-full max-w-5xl h-[96dvh] sm:h-[95vh] bg-white dark:bg-slate-900 rounded-[28px] shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-1 px-3 sm:px-5 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 overflow-x-auto shrink-0">
+        <div className="flex items-center gap-0.5 sm:gap-1 px-2 sm:px-5 py-2 sm:py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 overflow-hidden shrink-0">
           {[
             { id: 'vocab', label: 'Từ vựng', icon: BookOpen },
             { id: 'hanzi', label: 'Hán tự', icon: Layers },
@@ -245,13 +245,13 @@ export default function GoogleImagesModal({
                     detail: { tab: tab.id }
                   }));
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
+                className={`inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[10px] sm:text-sm font-semibold whitespace-nowrap transition-colors ${
                   active
                     ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm ring-1 ring-slate-200 dark:ring-slate-600'
                     : 'text-slate-500 hover:text-slate-800 hover:bg-white/70 dark:hover:bg-slate-700/60 dark:hover:text-slate-200'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-3 h-3 sm:w-4 sm:h-4 shrink-0" />
                 {tab.label}
               </button>
             );
