@@ -388,6 +388,7 @@ export default function App() {
   const [audioElapsedSec, setAudioElapsedSec] = useState<number>(0);
   const [audioDurationSec, setAudioDurationSec] = useState<number>(0);
   const [scrubTimeSec, setScrubTimeSec] = useState<number | null>(null);
+  const [hoveredSegmentIndex, setHoveredSegmentIndex] = useState<number | null>(null);
   const isScrubbingRef = React.useRef(false);
   const realSegmentDurationsRef = React.useRef<Map<string, number>>(new Map());
   const activeSpeechPlanRef = React.useRef<SpeechPlanSegment[]>([]);
@@ -3256,65 +3257,84 @@ export default function App() {
             {formatAudioTime(displayElapsed)}
           </span>
 
-          <div className="relative flex-1 flex items-center h-5 group">
-            <div className="relative w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-              {showSentenceSegments && audioDurationSec > 0 && activeSentenceTimeline.map((entry, index) => {
-                const nextStart = activeSentenceTimeline[index + 1]?.startSec ?? audioDurationSec;
-                const leftPct = Math.min(100, Math.max(0, (entry.startSec / audioDurationSec) * 100));
-                const widthPct = Math.min(100 - leftPct, Math.max(0, ((nextStart - entry.startSec) / audioDurationSec) * 100));
-                const filledPct = selectedSentenceSegment === index
-                  ? Math.min(100, Math.max(0, ((displayElapsed - entry.startSec) / (nextStart - entry.startSec)) * 100))
-                  : 0;
-                return (
-                  <span
-                    key={`${entry.rowIndex}-${entry.startSec}`}
-                    className={`absolute inset-y-0 overflow-hidden border-r border-white/90 ${
-                      selectedSentenceSegment === index
-                        ? activeSentenceTimeline[index]?.gender === 'female'
-                          ? 'bg-pink-200/90'
-                          : activeSentenceTimeline[index]?.gender === 'male'
-                            ? 'bg-blue-200/90'
-                            : 'bg-indigo-200/90'
-                        : 'bg-slate-300/90'
-                    }`}
-                    style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-                  >
-                    {selectedSentenceSegment === index && (
-                      <span
-                        className={`absolute inset-y-0 left-0 ${
-                          activeSentenceTimeline[index]?.gender === 'female'
-                            ? 'bg-pink-600'
-                            : activeSentenceTimeline[index]?.gender === 'male'
-                              ? 'bg-blue-600'
-                              : 'bg-indigo-600'
-                        }`}
+          <div
+            className="relative flex-1 flex items-center h-5 group"
+            onMouseMove={(e) => {
+              if (!showSentenceSegments || audioDurationSec <= 0 || activeSentenceTimeline.length === 0) return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+              const hoverSec = ratio * audioDurationSec;
+              const idx = activeSentenceTimeline.findIndex((entry, i) => {
+                const nextStart = activeSentenceTimeline[i + 1]?.startSec ?? audioDurationSec;
+                return hoverSec >= entry.startSec && hoverSec <= nextStart;
+              });
+              setHoveredSegmentIndex(idx !== -1 ? idx : null);
+            }}
+            onMouseLeave={() => setHoveredSegmentIndex(null)}
+          >
+            {showSentenceSegments && audioDurationSec > 0 && activeSentenceTimeline.length > 0 ? (
+              <div className="relative w-full h-1.5 flex items-center gap-1 z-20">
+                {activeSentenceTimeline.map((entry, index) => {
+                  const nextStart = activeSentenceTimeline[index + 1]?.startSec ?? audioDurationSec;
+                  const segDuration = Math.max(0.05, nextStart - entry.startSec);
+                  const isSelected = showSentenceSegments && selectedSentenceSegment === index;
+                  const filledPct = showSentenceSegments
+                    ? (isSelected
+                        ? Math.min(100, Math.max(0, ((displayElapsed - entry.startSec) / segDuration) * 100))
+                        : 0)
+                    : (displayElapsed >= nextStart
+                        ? 100
+                        : displayElapsed <= entry.startSec
+                          ? 0
+                          : Math.min(100, Math.max(0, ((displayElapsed - entry.startSec) / segDuration) * 100)));
+
+                  const activeBg = activeSentenceTimeline[index]?.gender === 'female'
+                    ? 'bg-pink-600'
+                    : activeSentenceTimeline[index]?.gender === 'male'
+                      ? 'bg-blue-600'
+                      : 'bg-indigo-600';
+
+                  const trackBg = hoveredSegmentIndex === index
+                    ? 'bg-blue-300/70'
+                    : isSelected
+                      ? activeSentenceTimeline[index]?.gender === 'female'
+                        ? 'bg-pink-200/90'
+                        : activeSentenceTimeline[index]?.gender === 'male'
+                          ? 'bg-blue-200/90'
+                          : 'bg-indigo-200/90'
+                      : 'bg-slate-200/90';
+
+                  return (
+                    <div
+                      key={`${entry.rowIndex}-${entry.startSec}`}
+                      className={`relative h-full overflow-hidden rounded-[1px] first:rounded-l-full last:rounded-r-full transition-all duration-150 origin-center ${hoveredSegmentIndex === index ? 'scale-y-[1.8]' : ''} ${trackBg}`}
+                      style={{ flexGrow: segDuration, flexBasis: 0 }}
+                    >
+                      <div
+                        className={`absolute inset-y-0 left-0 ${showSentenceSegments ? activeBg : 'bg-indigo-600'}`}
                         style={{ width: `${filledPct}%` }}
                       />
-                    )}
-                  </span>
-                );
-              })}
-              {showSentenceSegments && audioDurationSec > 0 && activeSentenceTimeline.map((entry, index) => {
-                const nextStart = activeSentenceTimeline[index + 1]?.startSec ?? audioDurationSec;
-                const leftPct = Math.min(100, Math.max(0, (entry.startSec / audioDurationSec) * 100));
-                const widthPct = Math.min(100 - leftPct, Math.max(0, ((nextStart - entry.startSec) / audioDurationSec) * 100));
-                return (
-                  <button
-                    key={`sentence-hit-${entry.rowIndex}-${entry.startSec}`}
-                    type="button"
-                    onClick={() => { void handlePlaySentenceSegment(index); }}
-                    className="absolute inset-y-[-7px] z-20 cursor-pointer"
-                    style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-                    title={`Phát riêng câu ${index + 1}: ${formatAudioTime(entry.startSec)} - ${formatAudioTime(nextStart)}`}
-                    aria-label={`Phát riêng câu ${index + 1}`}
-                  />
-                );
-              })}
-              <div
-                className={`absolute inset-y-0 left-0 bg-indigo-600 rounded-full ${showSentenceSegments ? 'hidden' : ''}`}
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
+                      {showSentenceSegments && (
+                        <button
+                          type="button"
+                          onClick={() => { void handlePlaySentenceSegment(index); }}
+                          className="absolute inset-y-[-7px] inset-x-0 z-20 cursor-pointer"
+                          title={`Phát riêng câu ${index + 1}: ${formatAudioTime(entry.startSec)} - ${formatAudioTime(nextStart)}`}
+                          aria-label={`Phát riêng câu ${index + 1}`}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="relative w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                <div
+                  className="absolute inset-y-0 left-0 bg-indigo-600 rounded-full"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+            )}
             <input
               type="range"
               min={0}
@@ -3382,19 +3402,6 @@ export default function App() {
                 />
               );
             })()}
-            {showSentenceSegments && audioDurationSec > 0 && activeSentenceTimeline.slice(1).map((entry, index) => (
-              <button
-                key={`sentence-boundary-${entry.rowIndex}`}
-                type="button"
-                onClick={() => { void handlePlaySentenceSegment(index + 1); }}
-                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-4 flex items-center justify-center cursor-pointer z-10"
-                style={{ left: `${(entry.startSec / audioDurationSec) * 100}%` }}
-                title={`Đến câu ${index + 2} • ${formatAudioTime(entry.startSec)}`}
-                aria-label={`Chuyển đến câu ${index + 2}`}
-              >
-                <span className="w-0.5 h-3 rounded-full bg-white shadow-[0_0_0_1px_rgba(79,70,229,0.35)]" />
-              </button>
-            ))}
           </div>
 
           <span className="text-[11px] font-mono tabular-nums font-medium text-slate-500 w-10 text-left shrink-0 select-none">
