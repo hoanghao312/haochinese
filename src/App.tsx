@@ -3278,15 +3278,11 @@ export default function App() {
                   const nextStart = activeSentenceTimeline[index + 1]?.startSec ?? audioDurationSec;
                   const segDuration = Math.max(0.05, nextStart - entry.startSec);
                   const isSelected = showSentenceSegments && selectedSentenceSegment === index;
-                  const filledPct = showSentenceSegments
-                    ? (isSelected
-                        ? Math.min(100, Math.max(0, ((displayElapsed - entry.startSec) / segDuration) * 100))
-                        : 0)
-                    : (displayElapsed >= nextStart
-                        ? 100
-                        : displayElapsed <= entry.startSec
-                          ? 0
-                          : Math.min(100, Math.max(0, ((displayElapsed - entry.startSec) / segDuration) * 100)));
+                  const filledPct = displayElapsed >= nextStart
+                    ? 100
+                    : displayElapsed <= entry.startSec
+                      ? 0
+                      : Math.min(100, Math.max(0, ((displayElapsed - entry.startSec) / segDuration) * 100));
 
                   const activeBg = activeSentenceTimeline[index]?.gender === 'female'
                     ? 'bg-pink-600'
@@ -3381,7 +3377,7 @@ export default function App() {
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed z-10"
             />
             <div
-              className={`pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-indigo-600 shadow-sm ring-2 ring-white transition-transform duration-100 group-hover:scale-125 ${showSentenceSegments ? 'hidden' : ''}`}
+              className={`pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-indigo-600 shadow-sm ring-2 ring-white transition-transform duration-100 group-hover:scale-125 z-30 ${showSentenceSegments && selectedSentenceSegment !== null ? 'hidden' : ''}`}
               style={{ left: `${progressPct}%` }}
             />
             {showSentenceSegments && selectedSentenceSegment !== null && (() => {

@@ -408,7 +408,7 @@ export default function SavedLessonsList({
                     </div>
                   )}
 
-                  {currentFolderId !== null && (displayedLessons.length > 0 || displayedFolders.length === 0) && (
+                  {activeFolderId !== null && (displayedLessons.length > 0 || displayedFolders.length === 0) && (
                     <div className="flex flex-col flex-1">
                       {displayedFolders.length > 0 && (
                         <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3 px-1 border-t border-slate-100 dark:border-slate-800 pt-4">Bài đọc</h3>

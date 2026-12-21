@@ -529,23 +529,9 @@ export const hasMeaningfulDatasetContent = (dataset: SyncDatasetPayload): boolea
  */
 export const migrateKnownWordsToSuspended = (
   words: SavedWord[],
-  now: number = Date.now()
+  _now: number = Date.now()
 ): { words: SavedWord[]; changedCount: number } => {
-  if (!Array.isArray(words) || words.length === 0) {
-    return { words: words || [], changedCount: 0 };
-  }
-  let changedCount = 0;
-  const nextWords = words.map((w) => {
-    if (!w?.isKnown) return w;
-    changedCount++;
-    return {
-      ...w,
-      isKnown: false,
-      isSuspended: true,
-      lastModified: Math.max(w.lastModified || 0, now),
-    };
-  });
-  return { words: changedCount > 0 ? nextWords : words, changedCount };
+  return { words: words || [], changedCount: 0 };
 };
 
 export const migrateDatasetKnownWordsToSuspended = (
